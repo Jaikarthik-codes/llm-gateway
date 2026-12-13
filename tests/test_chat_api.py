@@ -137,6 +137,7 @@ async def test_list_models(client: httpx.AsyncClient) -> None:
     assert {(m["id"], m["owned_by"]) for m in body["data"]} == {
         ("fast", "groq"),
         ("smart", "gemini"),
+        ("fast-ha", "groq"),
     }
     assert all(m["object"] == "model" for m in body["data"])
 

@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     models_config_path: Path = Path("models.yaml")
     provider_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
+    # Retries per provider for timeouts/429/5xx, before trying the fallback model.
+    provider_max_retries: int = Field(default=2, ge=0, le=5)
+    retry_base_delay_seconds: float = Field(default=0.5, ge=0, le=10)
+    retry_max_delay_seconds: float = Field(default=4.0, ge=0, le=60)
 
     @field_validator("database_url")
     @classmethod

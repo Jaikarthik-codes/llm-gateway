@@ -33,6 +33,8 @@ class CallRecord:
     provider: str | None = None
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    attempts: int = 0
+    fallback_used: bool = False
     error: str | None = None
 
 
@@ -72,6 +74,8 @@ async def store_call(
                 total_tokens=record.prompt_tokens + record.completion_tokens,
                 latency_ms=outcome.latency_ms,
                 status_code=outcome.status_code,
+                attempts=record.attempts,
+                fallback_used=record.fallback_used,
                 error=record.error,
             )
         )

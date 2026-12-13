@@ -6,3 +6,7 @@ models:
   smart:
     provider: gemini
     model: gemini-4-hydrogen
+  fast-ha:
+    provider: groq
+    model: openai/gpt-oss-20b
+    fallbacks: [smart]

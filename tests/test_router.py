@@ -70,11 +70,62 @@ def test_unknown_model_lists_available_models() -> None:
     router = ModelRouter(load_models_file(FIXTURE), {"groq": FakeProvider("groq")})
     with pytest.raises(UnknownModelError) as excinfo:
         router.resolve("gpt-5")
-    assert excinfo.value.available == ["fast"]
+    assert excinfo.value.available == ["fast", "fast-ha"]
 
 
 def test_models_without_a_configured_provider_are_unavailable() -> None:
     router = ModelRouter(load_models_file(FIXTURE), {"groq": FakeProvider("groq")})
-    assert router.available_models() == ["fast"]
+    assert router.available_models() == ["fast", "fast-ha"]
     with pytest.raises(UnknownModelError):
         router.resolve("smart")
+
+
+# --- Step 2.1: fallbacks ---
+
+
+def test_fallbacks_are_loaded() -> None:
+    routes = load_models_file(FIXTURE)
+    assert routes["fast-ha"].fallbacks == ["smart"]
+    assert routes["fast"].fallbacks == []
+
+
+@pytest.mark.parametrize(
+    ("content", "fragment"),
+    [
+        (
+            "models:\n  a:\n    provider: groq\n    model: m\n    fallbacks: [ghost]\n",
+            "unknown model 'ghost'",
+        ),
+        (
+            "models:\n  a:\n    provider: groq\n    model: m\n    fallbacks: [a]\n",
+            "cannot fall back to itself",
+        ),
+    ],
+    ids=["unknown-fallback", "self-fallback"],
+)
+def test_bad_fallbacks_are_config_errors(tmp_path: Path, content: str, fragment: str) -> None:
+    path = tmp_path / "models.yaml"
+    path.write_text(content)
+    with pytest.raises(ConfigError, match=fragment):
+        load_models_file(path)
+
+
+def test_candidates_are_primary_then_fallbacks() -> None:
+    groq, gemini = FakeProvider("groq"), FakeProvider("gemini")
+    router = ModelRouter(load_models_file(FIXTURE), {"groq": groq, "gemini": gemini})
+    candidates = router.candidates("fast-ha")
+    assert [(p.name, r.model) for p, r in candidates] == [
+        ("groq", "openai/gpt-oss-20b"),
+        ("gemini", "gemini-4-hydrogen"),
+    ]
+
+
+def test_fallbacks_without_a_configured_provider_are_skipped() -> None:
+    router = ModelRouter(load_models_file(FIXTURE), {"groq": FakeProvider("groq")})
+    assert [p.name for p, _ in router.candidates("fast-ha")] == ["groq"]
+
+
+def test_candidates_for_unknown_model_raise() -> None:
+    router = ModelRouter(load_models_file(FIXTURE), {"groq": FakeProvider("groq")})
+    with pytest.raises(UnknownModelError):
+        router.candidates("nope")

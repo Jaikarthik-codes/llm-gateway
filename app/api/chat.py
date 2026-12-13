@@ -9,6 +9,7 @@ from app.api.deps import ApiKeyDep
 from app.api.errors import GatewayError, from_provider_error
 from app.providers.base import ProviderError
 from app.schemas.chat import ChatCompletion, ChatCompletionRequest
+from app.services.fallback import call_with_fallback
 from app.services.request_log import call_record
 from app.services.router import ModelRouter, UnknownModelError
 
@@ -46,7 +47,7 @@ async def chat_completions(
             param="stream",
         )
     try:
-        provider, route = _model_router(request).resolve(body.model)
+        candidates = _model_router(request).candidates(body.model)
     except UnknownModelError as exc:
         raise GatewayError(
             status.HTTP_400_BAD_REQUEST,
@@ -55,20 +56,27 @@ async def chat_completions(
             param="model",
         ) from None
 
-    if record is not None:
-        record.provider = provider.name
     try:
-        completion = await provider.chat(body, route.model)
+        result = await call_with_fallback(candidates, body, request.app.state.retry_policy)
     except ProviderError as exc:
+        if record is not None:
+            record.provider, record.attempts = exc.provider, exc.attempts
         raise from_provider_error(exc) from exc
 
-    if record is not None and completion.usage is not None:
-        record.prompt_tokens = completion.usage.prompt_tokens
-        record.completion_tokens = completion.usage.completion_tokens
+    completion = result.completion
+    if record is not None:
+        record.provider = result.provider.name
+        record.attempts = result.attempts
+        record.fallback_used = result.fallback_used
+        if completion.usage is not None:
+            record.prompt_tokens = completion.usage.prompt_tokens
+            record.completion_tokens = completion.usage.completion_tokens
 
     completion.model = body.model
-    response.headers["x-gateway-provider"] = provider.name
-    response.headers["x-gateway-upstream-model"] = route.model
+    response.headers["x-gateway-provider"] = result.provider.name
+    response.headers["x-gateway-upstream-model"] = result.route.model
+    response.headers["x-gateway-attempts"] = str(result.attempts)
+    response.headers["x-gateway-fallback"] = str(result.fallback_used).lower()
     return completion
 
 

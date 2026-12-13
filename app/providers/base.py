@@ -34,6 +34,7 @@ class ProviderError(Exception):
         self.message = message
         self.status_code = status_code
         self.retry_after = retry_after
+        self.attempts = 1  # set by the fallback logic: provider calls made in total
 
 
 class ProviderTimeoutError(ProviderError):

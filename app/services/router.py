@@ -6,10 +6,10 @@ Routes come from a YAML file (models.yaml) validated at startup.
 import logging
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.config import ConfigError
 from app.providers.base import Provider
@@ -24,10 +24,22 @@ class ModelRoute(BaseModel):
 
     provider: ProviderName
     model: str = Field(min_length=1)
+    # Other gateway model names to try, in order, if this one fails.
+    fallbacks: list[str] = []
 
 
 class _ModelsFile(BaseModel):
     models: dict[str, ModelRoute] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _fallbacks_exist(self) -> Self:
+        for name, route in self.models.items():
+            for fallback in route.fallbacks:
+                if fallback == name:
+                    raise ValueError(f"model '{name}' cannot fall back to itself")
+                if fallback not in self.models:
+                    raise ValueError(f"model '{name}' falls back to unknown model '{fallback}'")
+        return self
 
 
 def load_models_file(path: Path) -> dict[str, ModelRoute]:
@@ -42,7 +54,9 @@ def load_models_file(path: Path) -> dict[str, ModelRoute]:
         return _ModelsFile.model_validate(raw).models
     except ValidationError as exc:
         problems = "; ".join(
-            f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
+            f"{'.'.join(str(p) for p in err['loc']) or 'models'}: "
+            f"{err['msg'].removeprefix('Value error, ')}"
+            for err in exc.errors()
         )
         raise ConfigError(f"Model config {path} is invalid: {problems}") from None
 
@@ -57,6 +71,7 @@ class UnknownModelError(Exception):
 class ModelRouter:
     def __init__(self, routes: Mapping[str, ModelRoute], providers: Mapping[str, Provider]) -> None:
         self._providers = dict(providers)
+        self._all_routes = dict(routes)
         self._routes = {}
         for name, route in routes.items():
             if route.provider in self._providers:
@@ -78,3 +93,13 @@ class ModelRouter:
         if route is None:
             raise UnknownModelError(name, self.available_models())
         return self._providers[route.provider], route
+
+    def candidates(self, name: str) -> list[tuple[Provider, ModelRoute]]:
+        """The model's own route, then its fallbacks whose provider is configured."""
+        _, primary = self.resolve(name)
+        chain = [primary]
+        for fallback in primary.fallbacks:
+            route = self._all_routes[fallback]
+            if route.provider in self._providers:
+                chain.append(route)
+        return [(self._providers[route.provider], route) for route in chain]

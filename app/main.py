@@ -17,6 +17,7 @@ from app.db.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.logging_config import RequestIdMiddleware, configure_logging
 from app.providers.registry import build_providers
+from app.services.fallback import RetryPolicy
 from app.services.request_log import RequestLogMiddleware
 from app.services.router import ModelRouter, load_models_file
 
@@ -31,6 +32,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.http = httpx.AsyncClient(timeout=settings.provider_timeout_seconds)
     providers = build_providers(settings, app.state.http)
     app.state.model_router = ModelRouter(app.state.model_routes, providers)
+    app.state.retry_policy = RetryPolicy(
+        max_retries=settings.provider_max_retries,
+        base_delay=settings.retry_base_delay_seconds,
+        max_delay=settings.retry_max_delay_seconds,
+    )
     try:
         yield
     finally:

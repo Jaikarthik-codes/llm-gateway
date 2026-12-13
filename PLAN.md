@@ -15,7 +15,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 - [x] 1.10 Request logging: every call stored with key, provider, model, tokens, latency, status
 
 ## Milestone 2: Smart features (Dec 15)
-- [ ] 2.1 Fallback: on timeout/429/5xx, retry with backoff, then switch to the backup provider; log which one answered
+- [x] 2.1 Fallback: on timeout/429/5xx, retry with backoff, then switch to the backup provider; log which one answered
 - [ ] 2.2 Simple circuit breaker: skip a provider for N seconds after repeated failures
 - [ ] 2.3 Exact cache in Redis (hash of normalized request), with TTL
 - [ ] 2.4 Semantic cache: embed the last user message, pgvector similarity search, threshold in config; return cached answer with header `x-cache: semantic`

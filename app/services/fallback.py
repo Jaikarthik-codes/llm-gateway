@@ -1,0 +1,111 @@
+"""Retry with exponential backoff, then fall back to the next provider.
+
+For each candidate (primary model first, then its fallbacks):
+- retryable errors (timeout, 429, 5xx) are retried up to `max_retries` times;
+- a 429 whose Retry-After is longer than `max_delay` skips straight to the next candidate;
+- auth errors are not retried but do move on to the next candidate;
+- bad requests are raised at once: another provider would reject them too.
+"""
+
+import asyncio
+import logging
+import random
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass
+
+from app.providers.base import (
+    Provider,
+    ProviderAuthError,
+    ProviderError,
+    ProviderRateLimitError,
+)
+from app.schemas.chat import ChatCompletion, ChatCompletionRequest
+from app.services.router import ModelRoute
+
+logger = logging.getLogger(__name__)
+
+Sleep = Callable[[float], Awaitable[None]]
+Candidate = tuple[Provider, ModelRoute]
+
+
+@dataclass(frozen=True)
+class RetryPolicy:
+    max_retries: int = 2
+    base_delay: float = 0.5
+    max_delay: float = 4.0
+
+    def backoff(self, retry_number: int) -> float:
+        """Exponential backoff with 'equal jitter': between half and all of the step."""
+        step = min(self.max_delay, self.base_delay * 2**retry_number)
+        return step / 2 + random.uniform(0, step / 2)  # noqa: S311 (not for security)
+
+
+@dataclass(frozen=True)
+class FallbackResult:
+    completion: ChatCompletion
+    provider: Provider
+    route: ModelRoute
+    attempts: int
+    fallback_used: bool
+
+
+def _delay_before_retry(
+    error: ProviderError, retry_number: int, policy: RetryPolicy
+) -> float | None:
+    """Seconds to wait before retrying this candidate, or None to move on."""
+    if not error.retryable or retry_number >= policy.max_retries:
+        return None
+    if isinstance(error, ProviderRateLimitError) and error.retry_after is not None:
+        return error.retry_after if error.retry_after <= policy.max_delay else None
+    return policy.backoff(retry_number)
+
+
+async def call_with_fallback(
+    candidates: Sequence[Candidate],
+    request: ChatCompletionRequest,
+    policy: RetryPolicy,
+    *,
+    sleep: Sleep = asyncio.sleep,
+) -> FallbackResult:
+    if not candidates:
+        raise ValueError("no candidates to call")
+    attempts = 0
+    last_error: ProviderError | None = None
+
+    for index, (provider, route) in enumerate(candidates):
+        retry_number = 0
+        while True:
+            attempts += 1
+            try:
+                completion = await provider.chat(request, route.model)
+            except ProviderError as error:
+                error.attempts = attempts
+                last_error = error
+                logger.warning(
+                    "provider call failed",
+                    extra={
+                        "provider": provider.name,
+                        "upstream_model": route.model,
+                        "error_type": type(error).__name__,
+                        "status_code": error.status_code,
+                        "attempt": attempts,
+                    },
+                )
+                if not error.retryable and not isinstance(error, ProviderAuthError):
+                    raise  # the request itself is bad: no retry, no fallback
+                delay = _delay_before_retry(error, retry_number, policy)
+                if delay is None:
+                    break  # next candidate
+                retry_number += 1
+                await sleep(delay)
+                continue
+            return FallbackResult(
+                completion=completion,
+                provider=provider,
+                route=route,
+                attempts=attempts,
+                fallback_used=index > 0,
+            )
+
+    assert last_error is not None
+    raise last_error
