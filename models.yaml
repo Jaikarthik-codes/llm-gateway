@@ -36,3 +36,16 @@ models:
     provider: gemini
     model: gemini-3.5-flash-lite
     fallbacks: [openai/gpt-oss-20b]
+
+# List prices in USD per 1M tokens (paid tier), checked 2026-12-13:
+#   Groq:   https://console.groq.com/docs/models
+#   Gemini: https://ai.google.dev/gemini-api/docs/pricing
+# Free tiers bill $0; the gateway records list prices so usage and cache savings
+# show what the traffic is worth.
+prices:
+  groq:
+    openai/gpt-oss-20b: {input: 0.17, output: 0.36}
+    openai/gpt-oss-120b: {input: 0.33, output: 0.71}
+  gemini:
+    gemini-4-hydrogen: {input: 1.50, output: 7.50}
+    gemini-3.5-flash-lite: {input: 0.30, output: 2.50}

@@ -5,6 +5,7 @@ Routes come from a YAML file (models.yaml) validated at startup.
 
 import logging
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Self
 
@@ -13,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from app.config import ConfigError
 from app.providers.base import Provider
+from app.services.pricing import Price, PriceTable
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +32,8 @@ class ModelRoute(BaseModel):
 
 class _ModelsFile(BaseModel):
     models: dict[str, ModelRoute] = Field(min_length=1)
+    # provider -> provider model id -> price per 1M tokens
+    prices: dict[ProviderName, dict[str, Price]] = {}
 
     @model_validator(mode="after")
     def _fallbacks_exist(self) -> Self:
@@ -42,7 +46,18 @@ class _ModelsFile(BaseModel):
         return self
 
 
+@dataclass(frozen=True)
+class ModelsConfig:
+    routes: dict[str, ModelRoute]
+    prices: PriceTable
+
+
 def load_models_file(path: Path) -> dict[str, ModelRoute]:
+    """Only the routes from the models file."""
+    return load_models_config(path).routes
+
+
+def load_models_config(path: Path) -> ModelsConfig:
     """Read and validate the model routing file, or raise ConfigError."""
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -51,7 +66,7 @@ def load_models_file(path: Path) -> dict[str, ModelRoute]:
     except yaml.YAMLError as exc:
         raise ConfigError(f"Model config {path} is not valid YAML: {exc}") from None
     try:
-        return _ModelsFile.model_validate(raw).models
+        parsed = _ModelsFile.model_validate(raw)
     except ValidationError as exc:
         problems = "; ".join(
             f"{'.'.join(str(p) for p in err['loc']) or 'models'}: "
@@ -59,6 +74,7 @@ def load_models_file(path: Path) -> dict[str, ModelRoute]:
             for err in exc.errors()
         )
         raise ConfigError(f"Model config {path} is invalid: {problems}") from None
+    return ModelsConfig(routes=parsed.models, prices=PriceTable(parsed.prices))
 
 
 class UnknownModelError(Exception):

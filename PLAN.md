@@ -20,7 +20,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 - [x] 2.3 Exact cache in Redis (hash of normalized request), with TTL
 - [x] 2.4 Semantic cache: embed the last user message, pgvector similarity search, threshold in config; return cached answer with header `x-cache: semantic`
 - [x] 2.5 Rate limiting per API key in Redis (requests per minute + tokens per day), 429 with Retry-After
-- [ ] 2.6 Cost tracking: price table per model in config; cost stored per request; `GET /v1/usage` per key
+- [x] 2.6 Cost tracking: price table per model in config; cost stored per request; `GET /v1/usage` per key
 - [ ] 2.7 PII masking: emails, phone numbers (incl. Indian +91), card-like numbers, Aadhaar-like 12 digits masked before sending; option to restore in response
 - [ ] 2.8 Integration test: full request path with mocked providers covering cache hit, fallback and rate limit
 

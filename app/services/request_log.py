@@ -10,6 +10,7 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from fastapi import Request
@@ -31,11 +32,14 @@ class CallRecord:
     api_key_id: uuid.UUID | None = None
     model: str | None = None
     provider: str | None = None
+    upstream_model: str | None = None
     prompt_tokens: int = 0
     completion_tokens: int = 0
     attempts: int = 0
     fallback_used: bool = False
     cache: str | None = None
+    cost_usd: Decimal | None = None
+    cost_saved_usd: Decimal | None = None
     error: str | None = None
 
 
@@ -70,6 +74,7 @@ async def store_call(
                 api_key_id=record.api_key_id,
                 provider=record.provider,
                 model=record.model,
+                upstream_model=record.upstream_model,
                 prompt_tokens=record.prompt_tokens,
                 completion_tokens=record.completion_tokens,
                 total_tokens=record.prompt_tokens + record.completion_tokens,
@@ -78,6 +83,8 @@ async def store_call(
                 attempts=record.attempts,
                 fallback_used=record.fallback_used,
                 cache=record.cache,
+                cost_usd=record.cost_usd,
+                cost_saved_usd=record.cost_saved_usd,
                 error=record.error,
             )
         )

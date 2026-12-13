@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
-from app.api import chat, health, keys
+from app.api import chat, health, keys, usage
 from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
 from app.db.redis import create_redis
@@ -24,7 +24,7 @@ from app.services.circuit_breaker import CircuitBreaker
 from app.services.fallback import RetryPolicy
 from app.services.ratelimit import RateLimiter
 from app.services.request_log import RequestLogMiddleware
-from app.services.router import ModelRouter, load_models_file
+from app.services.router import ModelRouter, load_models_config
 from app.services.semantic_cache import SemanticCache
 
 logger = logging.getLogger(__name__)
@@ -91,7 +91,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     # Validate the routing file at startup so a bad file fails fast.
-    app.state.model_routes = load_models_file(settings.models_config_path)
+    models_config = load_models_config(settings.models_config_path)
+    app.state.model_routes = models_config.routes
+    app.state.prices = models_config.prices
+    for name, route in models_config.routes.items():
+        if not models_config.prices.has(route.provider, route.model):
+            logger.warning("no price for model; its cost will be unknown", extra={"model": name})
     # Starlette runs the last-added middleware first: RequestId wraps RequestLog.
     app.add_middleware(RequestLogMiddleware)
     app.add_middleware(RequestIdMiddleware)
@@ -99,4 +104,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(keys.router)
     app.include_router(chat.router)
+    app.include_router(usage.router)
     return app

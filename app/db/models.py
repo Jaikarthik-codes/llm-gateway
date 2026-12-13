@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
@@ -13,6 +14,7 @@ from sqlalchemy import (
     Index,
     Integer,
     MetaData,
+    Numeric,
     String,
     Text,
     func,
@@ -67,6 +69,8 @@ class RequestLog(Base):
     )
     provider: Mapped[str | None] = mapped_column(String(32))
     model: Mapped[str | None] = mapped_column(String(100))
+    # The provider's own model id that answered (after any fallback).
+    upstream_model: Mapped[str | None] = mapped_column(String(100))
     prompt_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     completion_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     total_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
@@ -77,6 +81,10 @@ class RequestLog(Base):
     fallback_used: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # "exact" or "semantic" when served from cache (no provider called), else NULL.
     cache: Mapped[str | None] = mapped_column(String(16))
+    # List-price cost in USD (0 for cache hits; NULL if unknown or the call failed).
+    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 8))
+    # For cache hits: what the call would have cost at the model's primary route.
+    cost_saved_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 8))
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
