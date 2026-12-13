@@ -1,0 +1,17 @@
+# Try the gateway without provider keys: mock Groq/Gemini APIs instead of the real ones.
+#   docker compose -f docker-compose.yml -f docker-compose.mock.yml up --build
+# Answers are canned and embeddings are a toy (see benchmarks/mock_providers.py).
+services:
+  mock-providers:
+    build: .
+    command: ["uvicorn", "benchmarks.mock_providers:app", "--host", "0.0.0.0", "--port", "9100"]
+
+  api:
+    environment:
+      GROQ_API_KEY: mock
+      GEMINI_API_KEY: mock
+      GROQ_BASE_URL: http://mock-providers:9100/openai/v1
+      GEMINI_BASE_URL: http://mock-providers:9100/v1beta
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-local-demo-admin-token-change-me}
+    depends_on:
+      - mock-providers

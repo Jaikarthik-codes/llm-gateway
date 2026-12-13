@@ -34,7 +34,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 - [x] 3.6 GitHub Actions CI: ruff + pytest with postgres and redis services
 - [ ] 3.7 Deploy to a free host; write the exact steps in docs/deploy.md
   - BLOCKED (actual deploy): needs Render, Neon and Upstash accounts (+ provider keys). Done: docs/deploy.md with exact steps, container start script (migrations + $PORT), image verified locally on a fresh DB. To finish: follow docs/deploy.md, add the live URL to the README, then tick.
-- [ ] 3.8 README: problem, architecture diagram (mermaid), features, benchmark numbers, how to run, design decisions and trade-offs
+- [x] 3.8 README: problem, architecture diagram (mermaid), features, benchmark numbers, how to run, design decisions and trade-offs
 
 ## Progress log
 (Add one dated line per session: done / next / blockers.)
