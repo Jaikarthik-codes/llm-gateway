@@ -114,7 +114,8 @@ class ChatHandler:
         """Exact cache, then semantic cache. Sets cache headers and the log record."""
         if self.mode.read and (hit := await self.exact.get(self.key)) is not None:
             return self._cache_hit(hit, "exact")
-        self.embedding = await self.semantic.embed_query(self.body)  # reused for the store
+        if self.mode.read or self.mode.write:  # no-store: skip the embedding call entirely
+            self.embedding = await self.semantic.embed_query(self.body)  # reused for the store
         if self.mode.read and self.embedding is not None:
             found = await self.semantic.lookup(self.body, self.namespace, self.embedding)
             if found is not None:

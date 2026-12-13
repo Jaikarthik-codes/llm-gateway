@@ -112,3 +112,15 @@ async def test_embedding_outage_does_not_break_requests(
     )
     assert response.status_code == 200
     assert response.headers["x-cache"] == "miss"
+
+
+@pytest.mark.respx(assert_all_called=False)  # the embedding route must stay uncalled
+async def test_no_store_skips_the_embedding_call(
+    client: httpx.AsyncClient, groq: respx.Route, embeddings: respx.Route
+) -> None:
+    headers = {**await auth_headers(client), "Cache-Control": "no-store"}
+    response = await client.post(
+        "/v1/chat/completions", json=_ask("What is a cache?"), headers=headers
+    )
+    assert response.status_code == 200
+    assert embeddings.call_count == 0  # nothing will be read or stored, so no embedding
