@@ -36,3 +36,4 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 
 ## Progress log
 (Add one dated line per session: done / next / blockers.)
+- 2026-12-13: Milestone 1 done (1.1–1.10), 127 tests green. Also added JSON logs with request_id (CLAUDE.md rule). Decisions: uv + uv.lock; tests use httpx ASGITransport (Starlette TestClient now wants httpx2); app factory (`uvicorn --factory app.main:create_app`); vector(768) for gemini-embedding-2; models.yaml routes (Groq free tier: openai/gpt-oss-20b/120b; Gemini free tier: gemini-4-hydrogen, gemini-3.5-flash-lite); chat endpoint wired in 1.9; only authenticated calls stored in `requests`. Next: 2.1 fallback.
