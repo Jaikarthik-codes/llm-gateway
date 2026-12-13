@@ -12,10 +12,11 @@ from app.providers.base import (
     ProviderRateLimitError,
     ProviderTimeoutError,
     ProviderUnavailableError,
+    StreamDelta,
 )
 from app.schemas.chat import ChatCompletion, ChatCompletionRequest
 from app.services.circuit_breaker import CircuitBreaker, CircuitOpenError
-from app.services.fallback import RetryPolicy, call_with_fallback
+from app.services.fallback import RetryPolicy, call_with_fallback, open_stream_with_fallback
 from app.services.router import ModelRoute
 
 REQUEST = ChatCompletionRequest.model_validate(
@@ -70,7 +71,7 @@ async def test_first_try_success_does_not_sleep() -> None:
     groq = ScriptedProvider("groq", [_ok("a")])
     sleep = SleepRecorder()
     result = await call_with_fallback([_candidate(groq, "g1")], REQUEST, POLICY, sleep=sleep)
-    assert result.completion.choices[0].message.content == "a"
+    assert result.value.choices[0].message.content == "a"
     assert (result.provider.name, result.attempts, result.fallback_used) == ("groq", 1, False)
     assert sleep.delays == []
 
@@ -92,7 +93,7 @@ async def test_switches_to_backup_after_retries_are_used_up() -> None:
     result = await call_with_fallback(
         [_candidate(groq, "g1"), _candidate(gemini, "m1")], REQUEST, POLICY, sleep=SleepRecorder()
     )
-    assert result.completion.choices[0].message.content == "from backup"
+    assert result.value.choices[0].message.content == "from backup"
     assert (result.provider.name, result.route.model) == ("gemini", "m1")
     assert result.attempts == 4
     assert result.fallback_used is True
@@ -255,3 +256,54 @@ async def test_bad_requests_do_not_count_as_provider_failures() -> None:
             [_candidate(groq, "g1")], REQUEST, POLICY, sleep=SleepRecorder(), breaker=breaker
         )
     assert breaker.state("groq") == "closed"
+
+
+# --- Step 3.1: opening a stream uses the same retry / fallback logic ---
+
+
+class StreamingProvider(Provider):
+    """stream() fails to open with each scripted error, then streams the given text."""
+
+    def __init__(self, name: str, errors: list[ProviderError], text: str = "") -> None:
+        self.name = name  # type: ignore[misc]
+        self.errors = list(errors)
+        self.text = text
+        self.opened = 0
+
+    async def chat(self, request: ChatCompletionRequest, model: str) -> ChatCompletion:
+        raise NotImplementedError
+
+    async def stream(self, request, model):  # type: ignore[no-untyped-def, override]
+        self.opened += 1
+        if self.errors:
+            raise self.errors.pop(0)
+        for char in self.text:
+            yield StreamDelta(content=char)
+
+
+async def test_stream_opens_on_backup_when_primary_cannot_start() -> None:
+    groq = StreamingProvider("groq", [_down("groq")] * 3)
+    gemini = StreamingProvider("gemini", [], text="hey")
+    result = await open_stream_with_fallback(
+        [_candidate(groq, "g1"), _candidate(gemini, "m1")],  # type: ignore[arg-type]
+        REQUEST,
+        POLICY,
+        sleep=SleepRecorder(),
+    )
+    assert result.provider.name == "gemini"
+    assert result.attempts == 4
+    opened = result.value
+    assert opened.first.content == "h"
+    assert "".join([d.content async for d in opened.rest]) == "ey"
+
+
+async def test_empty_stream_counts_as_unavailable() -> None:
+    groq = StreamingProvider("groq", [], text="")
+    gemini = StreamingProvider("gemini", [], text="ok")
+    result = await open_stream_with_fallback(
+        [_candidate(groq, "g1"), _candidate(gemini, "m1")],  # type: ignore[arg-type]
+        REQUEST,
+        RetryPolicy(max_retries=0),
+        sleep=SleepRecorder(),
+    )
+    assert result.provider.name == "gemini"

@@ -11,7 +11,7 @@ With a circuit breaker, providers whose circuit is open are skipped without a ca
 import asyncio
 import logging
 import random
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from dataclasses import dataclass
 
 from app.providers.base import (
@@ -19,6 +19,8 @@ from app.providers.base import (
     ProviderAuthError,
     ProviderError,
     ProviderRateLimitError,
+    ProviderUnavailableError,
+    StreamDelta,
 )
 from app.schemas.chat import ChatCompletion, ChatCompletionRequest
 from app.services.circuit_breaker import CircuitBreaker, CircuitOpenError
@@ -43,12 +45,20 @@ class RetryPolicy:
 
 
 @dataclass(frozen=True)
-class FallbackResult:
-    completion: ChatCompletion
+class FallbackResult[T]:
+    value: T  # what the successful attempt returned
     provider: Provider
     route: ModelRoute
     attempts: int
     fallback_used: bool
+
+
+@dataclass(frozen=True)
+class OpenedStream:
+    """A provider stream whose first event has arrived (so it really started)."""
+
+    first: StreamDelta
+    rest: AsyncIterator[StreamDelta]
 
 
 def _delay_before_retry(
@@ -69,7 +79,45 @@ async def call_with_fallback(
     *,
     sleep: Sleep = asyncio.sleep,
     breaker: CircuitBreaker | None = None,
-) -> FallbackResult:
+) -> FallbackResult[ChatCompletion]:
+    """Non-streaming chat call with retries and fallback."""
+
+    async def attempt(provider: Provider, route: ModelRoute) -> ChatCompletion:
+        return await provider.chat(request, route.model)
+
+    return await run_with_fallback(candidates, attempt, policy, sleep=sleep, breaker=breaker)
+
+
+async def open_stream_with_fallback(
+    candidates: Sequence[Candidate],
+    request: ChatCompletionRequest,
+    policy: RetryPolicy,
+    *,
+    sleep: Sleep = asyncio.sleep,
+    breaker: CircuitBreaker | None = None,
+) -> FallbackResult[OpenedStream]:
+    """Open a stream with retries and fallback. Once the first event has arrived the
+    stream is committed: later failures cannot switch provider (text was already sent)."""
+
+    async def attempt(provider: Provider, route: ModelRoute) -> OpenedStream:
+        stream = provider.stream(request, route.model)
+        try:
+            first = await anext(stream)
+        except StopAsyncIteration:
+            raise ProviderUnavailableError(provider.name, "stream ended without data") from None
+        return OpenedStream(first=first, rest=stream)
+
+    return await run_with_fallback(candidates, attempt, policy, sleep=sleep, breaker=breaker)
+
+
+async def run_with_fallback[T](
+    candidates: Sequence[Candidate],
+    attempt: Callable[[Provider, ModelRoute], Awaitable[T]],
+    policy: RetryPolicy,
+    *,
+    sleep: Sleep = asyncio.sleep,
+    breaker: CircuitBreaker | None = None,
+) -> FallbackResult[T]:
     if not candidates:
         raise ValueError("no candidates to call")
     attempts = 0
@@ -83,7 +131,7 @@ async def call_with_fallback(
                 break
             attempts += 1
             try:
-                completion = await provider.chat(request, route.model)
+                value = await attempt(provider, route)
             except ProviderError as error:
                 error.attempts = attempts
                 last_error = error
@@ -112,7 +160,7 @@ async def call_with_fallback(
             if breaker is not None:
                 breaker.record_success(provider.name)
             return FallbackResult(
-                completion=completion,
+                value=value,
                 provider=provider,
                 route=route,
                 attempts=attempts,

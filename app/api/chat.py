@@ -100,7 +100,7 @@ async def _call_providers(
     body: ChatCompletionRequest,
     request: Request,
     record: CallRecord | None,
-) -> FallbackResult:
+) -> FallbackResult[ChatCompletion]:
     try:
         result = await call_with_fallback(
             candidates,
@@ -181,7 +181,7 @@ async def chat_completions(
     response.headers["x-ratelimit-remaining-tokens"] = str(tokens.remaining)
 
     result = await _call_providers(candidates, body, request, record)
-    completion = result.completion
+    completion = result.value
     completion.model = body.model
     _record_usage(record, completion)
     if completion.usage is not None:

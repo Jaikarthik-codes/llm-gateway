@@ -26,6 +26,7 @@ INTERNATIONAL_PHONE = re.compile(_START + r"\+\d{1,3}[ -]?(?:\d[ -]?){6,12}\d" +
 AADHAAR = re.compile(_START + r"[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}" + _END)
 
 PLACEHOLDER = re.compile(r"\[(?:EMAIL|PHONE|CARD|AADHAAR)_\d+\]")
+MAX_PLACEHOLDER_LENGTH = 24  # "[AADHAAR_123]" is 13; anything longer is not a placeholder
 
 
 def luhn_valid(digits: str) -> bool:
@@ -129,3 +130,34 @@ def restore_completion(completion: ChatCompletion, mapping: dict[str, str]) -> C
         for choice in completion.choices
     ]
     return completion.model_copy(update={"choices": choices})
+
+
+class StreamRestorer:
+    """Restores placeholders in streamed text, where one may be split across chunks.
+
+    Text after an unclosed "[" is held back (at most MAX_PLACEHOLDER_LENGTH characters)
+    until we know whether it is a placeholder.
+    """
+
+    def __init__(self, mapping: dict[str, str]) -> None:
+        self._mapping = mapping
+        self._pending = ""
+
+    def feed(self, text: str) -> str:
+        if not self._mapping:
+            return text
+        self._pending += text
+        start = self._pending.rfind("[")
+        held = (
+            start != -1
+            and "]" not in self._pending[start:]
+            and len(self._pending) - start < MAX_PLACEHOLDER_LENGTH
+        )
+        ready, self._pending = (
+            (self._pending[:start], self._pending[start:]) if held else (self._pending, "")
+        )
+        return restore_text(ready, self._mapping)
+
+    def flush(self) -> str:
+        ready, self._pending = self._pending, ""
+        return restore_text(ready, self._mapping)

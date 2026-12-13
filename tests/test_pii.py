@@ -3,7 +3,13 @@
 import pytest
 
 from app.schemas.chat import ChatCompletion, ChatCompletionRequest
-from app.services.pii import PiiMasker, luhn_valid, restore_completion, restore_text
+from app.services.pii import (
+    PiiMasker,
+    StreamRestorer,
+    luhn_valid,
+    restore_completion,
+    restore_text,
+)
 
 masker = PiiMasker()
 
@@ -116,3 +122,28 @@ def test_digit_runs_are_never_partly_masked(text: str) -> None:
     masked, mapping = _mask(text)
     assert masked == text
     assert mapping == {}
+
+
+# --- Step 3.1: restoring placeholders split across stream chunks ---
+
+
+def test_stream_restorer_handles_every_split_point() -> None:
+    mapping = {"[EMAIL_1]": "a@x.com", "[PHONE_1]": "9876543210"}
+    text = "Hi [EMAIL_1], call [PHONE_1]. Note [x] stays."
+    expected = "Hi a@x.com, call 9876543210. Note [x] stays."
+    for split in range(len(text) + 1):
+        restorer = StreamRestorer(mapping)
+        out = restorer.feed(text[:split]) + restorer.feed(text[split:]) + restorer.flush()
+        assert out == expected, split
+
+
+def test_stream_restorer_char_by_char() -> None:
+    restorer = StreamRestorer({"[CARD_1]": "4111 1111 1111 1111"})
+    out = "".join(restorer.feed(c) for c in "pay with [CARD_1] now") + restorer.flush()
+    assert out == "pay with 4111 1111 1111 1111 now"
+
+
+def test_stream_restorer_does_not_hold_text_forever() -> None:
+    restorer = StreamRestorer({"[EMAIL_1]": "a@x.com"})
+    long_bracket = "[" + "x" * 40
+    assert restorer.feed(long_bracket) == long_bracket  # too long to be a placeholder
