@@ -22,7 +22,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 - [x] 2.5 Rate limiting per API key in Redis (requests per minute + tokens per day), 429 with Retry-After
 - [x] 2.6 Cost tracking: price table per model in config; cost stored per request; `GET /v1/usage` per key
 - [x] 2.7 PII masking: emails, phone numbers (incl. Indian +91), card-like numbers, Aadhaar-like 12 digits masked before sending; option to restore in response
-- [ ] 2.8 Integration test: full request path with mocked providers covering cache hit, fallback and rate limit
+- [x] 2.8 Integration test: full request path with mocked providers covering cache hit, fallback and rate limit
 
 ## Milestone 3: Ship (Dec 16)
 - [ ] 3.1 Streaming (SSE) for /v1/chat/completions on both providers
