@@ -1,17 +1,85 @@
-"""Application settings, read from environment variables (and an optional .env file)."""
+"""Application settings, read from environment variables (and an optional .env file).
+
+The app fails fast at startup: if a required variable is missing or invalid,
+`load_settings` raises ConfigError with one readable message naming every problem.
+"""
 
 from functools import lru_cache
+from pathlib import Path
+from typing import Self
 
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+class ConfigError(RuntimeError):
+    """Raised when the environment does not hold a valid configuration."""
 
-    database_url: str = "postgresql+asyncpg://gateway:gateway@localhost:5432/gateway"
-    redis_url: str = "redis://localhost:6379/0"
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,  # `GROQ_API_KEY=` in .env means "not set"
+        extra="ignore",
+    )
+
+    # Required
+    database_url: str
+    redis_url: str
+    admin_token: SecretStr = Field(min_length=16)
+
+    # Providers: at least one key is required (checked below).
+    groq_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
+
+    # Optional
+    log_level: str = "INFO"
+
+    @field_validator("database_url")
+    @classmethod
+    def _async_postgres(cls, value: str) -> str:
+        if not value.startswith("postgresql+asyncpg://"):
+            raise ValueError("must start with postgresql+asyncpg://")
+        return value
+
+    @field_validator("redis_url")
+    @classmethod
+    def _redis_scheme(cls, value: str) -> str:
+        if not value.startswith(("redis://", "rediss://")):
+            raise ValueError("must start with redis:// or rediss://")
+        return value
+
+    @model_validator(mode="after")
+    def _at_least_one_provider(self) -> Self:
+        if self.groq_api_key is None and self.gemini_api_key is None:
+            raise ValueError("set at least one of GROQ_API_KEY or GEMINI_API_KEY")
+        return self
+
+
+def _format_errors(exc: ValidationError) -> str:
+    lines = []
+    for error in exc.errors():
+        field = ".".join(str(part) for part in error["loc"]).upper()
+        if error["type"] == "missing":
+            reason = "required but not set"
+        else:
+            reason = error["msg"].removeprefix("Value error, ")
+        lines.append(f"  - {field}: {reason}" if field else f"  - {reason}")
+    return (
+        "Invalid configuration:\n"
+        + "\n".join(lines)
+        + "\nSet these environment variables (see .env.example)."
+    )
+
+
+def load_settings(env_file: str | Path | None = ".env") -> Settings:
+    try:
+        return Settings(_env_file=env_file)  # type: ignore[call-arg]
+    except ValidationError as exc:
+        raise ConfigError(_format_errors(exc)) from None
 
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    return load_settings()

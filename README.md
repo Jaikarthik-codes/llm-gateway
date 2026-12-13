@@ -19,7 +19,7 @@ curl localhost:8000/health
 ```bash
 uv sync
 cp .env.example .env   # then fill in the values
-uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:create_app --factory --reload
 ```
 
 ## Development

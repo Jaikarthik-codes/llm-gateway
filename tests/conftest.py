@@ -12,6 +12,10 @@ os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+asyncpg://gateway:gateway@localhost:5432/gateway_test"
 )
 os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://localhost:6379/15")
+os.environ["ADMIN_TOKEN"] = "test-admin-token-0123456789"
+# Fake provider keys: tests never call real providers (respx mocks them).
+os.environ["GROQ_API_KEY"] = "test-groq-key"
+os.environ["GEMINI_API_KEY"] = "test-gemini-key"
 
 from collections.abc import AsyncIterator
 
@@ -20,13 +24,13 @@ import pytest
 from asgi_lifespan import LifespanManager
 from fastapi import FastAPI
 
-from app.config import Settings
+from app.config import Settings, load_settings
 from app.main import create_app
 
 
 @pytest.fixture
 def settings() -> Settings:
-    return Settings()
+    return load_settings(env_file=None)
 
 
 @pytest.fixture
