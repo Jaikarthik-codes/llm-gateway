@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
-from app.api import chat, health, keys, usage
+from app.api import chat, health, keys, stats, usage
 from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
 from app.db.redis import create_redis
@@ -105,4 +105,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(keys.router)
     app.include_router(chat.router)
     app.include_router(usage.router)
+    app.include_router(stats.router)
     return app
