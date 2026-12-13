@@ -3,7 +3,7 @@
 Rule: continue from the first unchecked box. Tick a box only when its tests pass.
 
 ## Milestone 1: Foundation (Dec 14)
-- [ ] 1.1 Project setup: pyproject, ruff, pytest, app/ layout, .gitignore, .env.example, README stub
+- [x] 1.1 Project setup: pyproject, ruff, pytest, app/ layout, .gitignore, .env.example, README stub
 - [ ] 1.2 docker-compose with api, postgres (pgvector image) and redis; `GET /health` checks db and redis
 - [ ] 1.3 Settings via pydantic-settings; app fails fast with a clear message if a required env var is missing
 - [ ] 1.4 DB models + first Alembic migration: api_keys, requests (log), cache_entries (with vector column)
