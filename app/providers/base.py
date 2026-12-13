@@ -72,13 +72,26 @@ def normalize_finish_reason(value: str | None) -> FinishReason | None:
     return value if value in _FINISH_REASONS else "stop"  # type: ignore[return-value]
 
 
-def _parse_retry_after(value: str | None) -> float | None:
-    if value is None:
-        return None
+def _seconds(value: str) -> float | None:
     try:
-        return max(float(value), 0.0)
+        return max(float(value.removesuffix("s")), 0.0)
     except ValueError:
-        return None  # HTTP-date form is rare for these APIs; ignore it
+        return None  # e.g. HTTP-date form; rare for these APIs, so ignored
+
+
+def _retry_after(response: httpx.Response) -> float | None:
+    """`retry-after` header (Groq), else Google's RetryInfo.retryDelay like "17s" (Gemini)."""
+    header = response.headers.get("retry-after")
+    if header is not None:
+        return _seconds(header)
+    try:
+        details = response.json().get("error", {}).get("details", [])
+    except (ValueError, AttributeError):
+        return None
+    for detail in details if isinstance(details, list) else []:
+        if isinstance(detail, dict) and str(detail.get("@type", "")).endswith("RetryInfo"):
+            return _seconds(str(detail.get("retryDelay", "")))
+    return None
 
 
 def _upstream_message(response: httpx.Response) -> str:
@@ -98,7 +111,7 @@ def raise_for_status(provider: str, response: httpx.Response) -> None:
         return
     message = _upstream_message(response)
     if status == 429:
-        retry_after = _parse_retry_after(response.headers.get("retry-after"))
+        retry_after = _retry_after(response)
         raise ProviderRateLimitError(provider, message, status_code=status, retry_after=retry_after)
     if status in (401, 403):
         raise ProviderAuthError(provider, message, status_code=status)
