@@ -1,0 +1,38 @@
+# PLAN.md: LLM Gateway build plan
+
+Rule: continue from the first unchecked box. Tick a box only when its tests pass.
+
+## Milestone 1: Foundation (Dec 14)
+- [ ] 1.1 Project setup: pyproject, ruff, pytest, app/ layout, .gitignore, .env.example, README stub
+- [ ] 1.2 docker-compose with api, postgres (pgvector image) and redis; `GET /health` checks db and redis
+- [ ] 1.3 Settings via pydantic-settings; app fails fast with a clear message if a required env var is missing
+- [ ] 1.4 DB models + first Alembic migration: api_keys, requests (log), cache_entries (with vector column)
+- [ ] 1.5 API keys: admin endpoint to create/list/revoke keys; store only a hash; auth dependency on Bearer token
+- [ ] 1.6 OpenAI-compatible schemas for POST /v1/chat/completions (messages, model, temperature, max_tokens, stream)
+- [ ] 1.7 Provider interface + Groq adapter (non-streaming), mapped to the OpenAI response shape; tests with respx
+- [ ] 1.8 Gemini adapter (non-streaming), same shape; tests
+- [ ] 1.9 Model routing: model name maps to provider (config file); unknown model returns 400
+- [ ] 1.10 Request logging: every call stored with key, provider, model, tokens, latency, status
+
+## Milestone 2: Smart features (Dec 15)
+- [ ] 2.1 Fallback: on timeout/429/5xx, retry with backoff, then switch to the backup provider; log which one answered
+- [ ] 2.2 Simple circuit breaker: skip a provider for N seconds after repeated failures
+- [ ] 2.3 Exact cache in Redis (hash of normalized request), with TTL
+- [ ] 2.4 Semantic cache: embed the last user message, pgvector similarity search, threshold in config; return cached answer with header `x-cache: semantic`
+- [ ] 2.5 Rate limiting per API key in Redis (requests per minute + tokens per day), 429 with Retry-After
+- [ ] 2.6 Cost tracking: price table per model in config; cost stored per request; `GET /v1/usage` per key
+- [ ] 2.7 PII masking: emails, phone numbers (incl. Indian +91), card-like numbers, Aadhaar-like 12 digits masked before sending; option to restore in response
+- [ ] 2.8 Integration test: full request path with mocked providers covering cache hit, fallback and rate limit
+
+## Milestone 3: Ship (Dec 16)
+- [ ] 3.1 Streaming (SSE) for /v1/chat/completions on both providers
+- [ ] 3.2 Stats endpoint: requests, cache hit rate, avg latency, cost saved, provider split (last 24h)
+- [ ] 3.3 Dashboard: one static HTML page calling the stats endpoint, auto-refresh
+- [ ] 3.4 Demo: script showing the official OpenAI Python client pointed at the gateway by changing base_url
+- [ ] 3.5 Benchmark script: run 100 mixed prompts, record cache hit rate and latency before/after; save results for README
+- [ ] 3.6 GitHub Actions CI: ruff + pytest with postgres and redis services
+- [ ] 3.7 Deploy to a free host; write the exact steps in docs/deploy.md
+- [ ] 3.8 README: problem, architecture diagram (mermaid), features, benchmark numbers, how to run, design decisions and trade-offs
+
+## Progress log
+(Add one dated line per session: done / next / blockers.)
