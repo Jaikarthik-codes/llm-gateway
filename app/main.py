@@ -9,7 +9,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import health
+from app.api import health, keys
+from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
 from app.db.redis import create_redis
 from app.db.session import create_engine, create_session_factory
@@ -40,5 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.add_middleware(RequestIdMiddleware)
+    register_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(keys.router)
     return app

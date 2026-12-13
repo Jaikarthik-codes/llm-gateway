@@ -48,7 +48,7 @@ def app(settings: Settings) -> FastAPI:
 
 
 @pytest.fixture
-async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
+async def client(app: FastAPI, clean_db: None) -> AsyncIterator[httpx.AsyncClient]:
     async with LifespanManager(app) as manager:
         transport = httpx.ASGITransport(app=manager.app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
@@ -90,3 +90,23 @@ def migrated_db() -> str:
     _in_thread(asyncio.run, _reset_schema(url))
     run_alembic("upgrade", "head")
     return url
+
+
+@pytest.fixture
+async def clean_db(migrated_db: str) -> None:
+    """Empty every table before a test, so tests never depend on each other."""
+    engine = create_async_engine(migrated_db)
+    async with engine.begin() as conn:
+        await conn.execute(
+            text("TRUNCATE api_keys, requests, cache_entries RESTART IDENTITY CASCADE")
+        )
+    await engine.dispose()
+
+
+ADMIN_HEADERS = {"Authorization": f"Bearer {os.environ['ADMIN_TOKEN']}"}
+
+
+async def create_api_key(client: httpx.AsyncClient, name: str = "test-app") -> dict:
+    response = await client.post("/admin/keys", json={"name": name}, headers=ADMIN_HEADERS)
+    assert response.status_code == 201, response.text
+    return response.json()

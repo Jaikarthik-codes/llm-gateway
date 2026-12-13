@@ -7,7 +7,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 - [x] 1.2 docker-compose with api, postgres (pgvector image) and redis; `GET /health` checks db and redis
 - [x] 1.3 Settings via pydantic-settings; app fails fast with a clear message if a required env var is missing
 - [x] 1.4 DB models + first Alembic migration: api_keys, requests (log), cache_entries (with vector column)
-- [ ] 1.5 API keys: admin endpoint to create/list/revoke keys; store only a hash; auth dependency on Bearer token
+- [x] 1.5 API keys: admin endpoint to create/list/revoke keys; store only a hash; auth dependency on Bearer token
 - [ ] 1.6 OpenAI-compatible schemas for POST /v1/chat/completions (messages, model, temperature, max_tokens, stream)
 - [ ] 1.7 Provider interface + Groq adapter (non-streaming), mapped to the OpenAI response shape; tests with respx
 - [ ] 1.8 Gemini adapter (non-streaming), same shape; tests
