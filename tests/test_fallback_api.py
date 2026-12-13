@@ -75,3 +75,41 @@ async def test_first_try_success_is_not_a_fallback(
     assert response.headers["x-gateway-fallback"] == "false"
     row = await _only_row(app)
     assert (row.provider, row.attempts, row.fallback_used) == ("groq", 1, False)
+
+
+# --- Step 2.2: circuit breaker through the API ---
+
+
+async def test_open_circuit_returns_503_without_calling_the_provider(
+    client: httpx.AsyncClient, app: FastAPI, respx_mock: respx.MockRouter
+) -> None:
+    groq = respx_mock.post(GROQ_URL).mock(return_value=httpx.Response(503, text="down"))
+    headers = await auth_headers(client)
+    threshold = app.state.circuit_breaker.failure_threshold
+
+    # Keep failing until the circuit opens (each request makes up to 3 attempts).
+    while app.state.circuit_breaker.state("groq") != "open":
+        await client.post("/v1/chat/completions", json=_body("fast"), headers=headers)
+    assert groq.call_count == threshold
+
+    response = await client.post("/v1/chat/completions", json=_body("fast"), headers=headers)
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "provider_circuit_open"
+    assert int(response.headers["retry-after"]) > 0
+    assert groq.call_count == threshold  # not called again
+
+
+async def test_open_primary_circuit_goes_straight_to_fallback(
+    client: httpx.AsyncClient, app: FastAPI, respx_mock: respx.MockRouter
+) -> None:
+    groq = respx_mock.post(GROQ_URL).mock(return_value=httpx.Response(503, text="down"))
+    respx_mock.post(GEMINI_URL).mock(return_value=httpx.Response(200, json=GEMINI_OK))
+    for _ in range(app.state.circuit_breaker.failure_threshold):
+        app.state.circuit_breaker.record_failure("groq")
+    headers = await auth_headers(client)
+
+    response = await client.post("/v1/chat/completions", json=_body("fast-ha"), headers=headers)
+    assert response.status_code == 200
+    assert response.headers["x-gateway-provider"] == "gemini"
+    assert response.headers["x-gateway-attempts"] == "1"
+    assert groq.call_count == 0

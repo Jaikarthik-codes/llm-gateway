@@ -17,6 +17,7 @@ from app.db.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.logging_config import RequestIdMiddleware, configure_logging
 from app.providers.registry import build_providers
+from app.services.circuit_breaker import CircuitBreaker
 from app.services.fallback import RetryPolicy
 from app.services.request_log import RequestLogMiddleware
 from app.services.router import ModelRouter, load_models_file
@@ -36,6 +37,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         max_retries=settings.provider_max_retries,
         base_delay=settings.retry_base_delay_seconds,
         max_delay=settings.retry_max_delay_seconds,
+    )
+    app.state.circuit_breaker = CircuitBreaker(
+        failure_threshold=settings.circuit_failure_threshold,
+        cooldown_seconds=settings.circuit_cooldown_seconds,
     )
     try:
         yield

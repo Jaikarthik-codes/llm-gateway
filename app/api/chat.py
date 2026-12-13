@@ -57,7 +57,12 @@ async def chat_completions(
         ) from None
 
     try:
-        result = await call_with_fallback(candidates, body, request.app.state.retry_policy)
+        result = await call_with_fallback(
+            candidates,
+            body,
+            request.app.state.retry_policy,
+            breaker=request.app.state.circuit_breaker,
+        )
     except ProviderError as exc:
         if record is not None:
             record.provider, record.attempts = exc.provider, exc.attempts

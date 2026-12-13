@@ -14,6 +14,7 @@ from app.providers.base import (
     ProviderUnavailableError,
 )
 from app.schemas.chat import ChatCompletion, ChatCompletionRequest
+from app.services.circuit_breaker import CircuitBreaker, CircuitOpenError
 from app.services.fallback import RetryPolicy, call_with_fallback
 from app.services.router import ModelRoute
 
@@ -172,3 +173,85 @@ async def test_zero_retries_means_one_attempt_per_candidate() -> None:
         [_candidate(groq, "g1"), _candidate(gemini, "m1")], REQUEST, policy, sleep=SleepRecorder()
     )
     assert result.attempts == 2
+
+
+# --- Step 2.2: circuit breaker integration ---
+
+
+class _Clock:
+    now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _open_breaker(*names: str) -> CircuitBreaker:
+    breaker = CircuitBreaker(failure_threshold=1, cooldown_seconds=30, clock=_Clock())
+    for name in names:
+        breaker.record_failure(name)
+    return breaker
+
+
+async def test_open_circuit_skips_the_provider() -> None:
+    groq = ScriptedProvider("groq", [_ok("never")])
+    gemini = ScriptedProvider("gemini", [_ok("b")])
+    result = await call_with_fallback(
+        [_candidate(groq, "g1"), _candidate(gemini, "m1")],
+        REQUEST,
+        POLICY,
+        sleep=SleepRecorder(),
+        breaker=_open_breaker("groq"),
+    )
+    assert groq.calls == 0
+    assert result.provider.name == "gemini"
+    assert result.attempts == 1
+    assert result.fallback_used is True
+
+
+async def test_circuit_opening_mid_retries_moves_to_fallback() -> None:
+    breaker = CircuitBreaker(failure_threshold=2, cooldown_seconds=30, clock=_Clock())
+    groq = ScriptedProvider("groq", [_down("groq")] * 3)
+    gemini = ScriptedProvider("gemini", [_ok("b")])
+    result = await call_with_fallback(
+        [_candidate(groq, "g1"), _candidate(gemini, "m1")],
+        REQUEST,
+        POLICY,
+        sleep=SleepRecorder(),
+        breaker=breaker,
+    )
+    assert groq.calls == 2  # third retry skipped: the circuit opened
+    assert result.provider.name == "gemini"
+
+
+async def test_all_circuits_open_raises_circuit_open_error() -> None:
+    groq = ScriptedProvider("groq", [])
+    gemini = ScriptedProvider("gemini", [])
+    with pytest.raises(CircuitOpenError) as excinfo:
+        await call_with_fallback(
+            [_candidate(groq, "g1"), _candidate(gemini, "m1")],
+            REQUEST,
+            POLICY,
+            sleep=SleepRecorder(),
+            breaker=_open_breaker("groq", "gemini"),
+        )
+    assert excinfo.value.retry_after == 30.0
+    assert excinfo.value.attempts == 0
+
+
+async def test_success_and_failures_are_recorded() -> None:
+    breaker = CircuitBreaker(failure_threshold=5, cooldown_seconds=30, clock=_Clock())
+    groq = ScriptedProvider("groq", [_down("groq"), _ok("a")])
+    await call_with_fallback(
+        [_candidate(groq, "g1")], REQUEST, POLICY, sleep=SleepRecorder(), breaker=breaker
+    )
+    assert breaker.failures("groq") == 0  # the success reset the count
+
+
+async def test_bad_requests_do_not_count_as_provider_failures() -> None:
+    breaker = CircuitBreaker(failure_threshold=1, cooldown_seconds=30, clock=_Clock())
+    groq = ScriptedProvider("groq", [ProviderBadRequestError("groq", "too long")])
+    with pytest.raises(ProviderBadRequestError):
+        await call_with_fallback(
+            [_candidate(groq, "g1")], REQUEST, POLICY, sleep=SleepRecorder(), breaker=breaker
+        )
+    assert breaker.state("groq") == "closed"

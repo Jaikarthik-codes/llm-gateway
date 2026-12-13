@@ -19,6 +19,7 @@ from app.providers.base import (
     ProviderRateLimitError,
     ProviderTimeoutError,
 )
+from app.services.circuit_breaker import CircuitOpenError
 from app.services.request_log import record_error
 
 logger = logging.getLogger(__name__)
@@ -46,6 +47,14 @@ class GatewayError(Exception):
 
 def from_provider_error(exc: ProviderError) -> GatewayError:
     """Translate a provider failure into the HTTP error the client sees."""
+    if isinstance(exc, CircuitOpenError):
+        return GatewayError(
+            503,
+            "The providers for this model are temporarily unavailable. Try again later.",
+            type="server_error",
+            code="provider_circuit_open",
+            headers={"Retry-After": str(max(1, math.ceil(exc.retry_after or 0)))},
+        )
     if isinstance(exc, ProviderTimeoutError):
         return GatewayError(
             504,

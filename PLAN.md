@@ -16,7 +16,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 
 ## Milestone 2: Smart features (Dec 15)
 - [x] 2.1 Fallback: on timeout/429/5xx, retry with backoff, then switch to the backup provider; log which one answered
-- [ ] 2.2 Simple circuit breaker: skip a provider for N seconds after repeated failures
+- [x] 2.2 Simple circuit breaker: skip a provider for N seconds after repeated failures
 - [ ] 2.3 Exact cache in Redis (hash of normalized request), with TTL
 - [ ] 2.4 Semantic cache: embed the last user message, pgvector similarity search, threshold in config; return cached answer with header `x-cache: semantic`
 - [ ] 2.5 Rate limiting per API key in Redis (requests per minute + tokens per day), 429 with Retry-After

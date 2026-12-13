@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     provider_max_retries: int = Field(default=2, ge=0, le=5)
     retry_base_delay_seconds: float = Field(default=0.5, ge=0, le=10)
     retry_max_delay_seconds: float = Field(default=4.0, ge=0, le=60)
+    # Circuit breaker: skip a provider for a cooldown after this many failures in a row.
+    circuit_failure_threshold: int = Field(default=5, ge=1, le=100)
+    circuit_cooldown_seconds: float = Field(default=30.0, gt=0, le=3600)
 
     @field_validator("database_url")
     @classmethod

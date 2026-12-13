@@ -5,6 +5,7 @@ For each candidate (primary model first, then its fallbacks):
 - a 429 whose Retry-After is longer than `max_delay` skips straight to the next candidate;
 - auth errors are not retried but do move on to the next candidate;
 - bad requests are raised at once: another provider would reject them too.
+With a circuit breaker, providers whose circuit is open are skipped without a call.
 """
 
 import asyncio
@@ -20,6 +21,7 @@ from app.providers.base import (
     ProviderRateLimitError,
 )
 from app.schemas.chat import ChatCompletion, ChatCompletionRequest
+from app.services.circuit_breaker import CircuitBreaker, CircuitOpenError
 from app.services.router import ModelRoute
 
 logger = logging.getLogger(__name__)
@@ -66,6 +68,7 @@ async def call_with_fallback(
     policy: RetryPolicy,
     *,
     sleep: Sleep = asyncio.sleep,
+    breaker: CircuitBreaker | None = None,
 ) -> FallbackResult:
     if not candidates:
         raise ValueError("no candidates to call")
@@ -75,12 +78,19 @@ async def call_with_fallback(
     for index, (provider, route) in enumerate(candidates):
         retry_number = 0
         while True:
+            if breaker is not None and not breaker.allow(provider.name):
+                logger.info("circuit open, skipping provider", extra={"provider": provider.name})
+                break
             attempts += 1
             try:
                 completion = await provider.chat(request, route.model)
             except ProviderError as error:
                 error.attempts = attempts
                 last_error = error
+                if breaker is not None and (
+                    error.retryable or isinstance(error, ProviderAuthError)
+                ):
+                    breaker.record_failure(provider.name)
                 logger.warning(
                     "provider call failed",
                     extra={
@@ -99,6 +109,8 @@ async def call_with_fallback(
                 retry_number += 1
                 await sleep(delay)
                 continue
+            if breaker is not None:
+                breaker.record_success(provider.name)
             return FallbackResult(
                 completion=completion,
                 provider=provider,
@@ -107,5 +119,15 @@ async def call_with_fallback(
                 fallback_used=index > 0,
             )
 
-    assert last_error is not None
+    if last_error is None:
+        # Nothing was called: every candidate's circuit is open.
+        assert breaker is not None
+        names = [provider.name for provider, _ in candidates]
+        error = CircuitOpenError(
+            names[0],
+            "all providers for this model are cooling down after repeated failures",
+            retry_after=min(breaker.retry_after(name) for name in names),
+        )
+        error.attempts = 0
+        raise error
     raise last_error
