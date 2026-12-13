@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
 
+    # Provider API base URLs (override for a proxy or the offline mock server)
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+
     # Optional
     log_level: str = "INFO"
     models_config_path: Path = Path("models.yaml")

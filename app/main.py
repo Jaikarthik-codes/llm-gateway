@@ -43,6 +43,7 @@ def _semantic_cache(app: FastAPI, settings: Settings) -> SemanticCache:
         settings.gemini_api_key.get_secret_value() if settings.gemini_api_key else "",
         app.state.http,
         model=settings.embedding_model,
+        base_url=settings.gemini_base_url,
     )
     return SemanticCache(
         app.state.session_factory,

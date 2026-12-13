@@ -13,10 +13,16 @@ def build_providers(settings: Settings, http: httpx.AsyncClient) -> dict[str, Pr
     providers: dict[str, Provider] = {}
     if settings.groq_api_key is not None:
         providers["groq"] = GroqProvider(
-            settings.groq_api_key.get_secret_value(), http, timeout=timeout
+            settings.groq_api_key.get_secret_value(),
+            http,
+            base_url=settings.groq_base_url,
+            timeout=timeout,
         )
     if settings.gemini_api_key is not None:
         providers["gemini"] = GeminiProvider(
-            settings.gemini_api_key.get_secret_value(), http, timeout=timeout
+            settings.gemini_api_key.get_secret_value(),
+            http,
+            base_url=settings.gemini_base_url,
+            timeout=timeout,
         )
     return providers
