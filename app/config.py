@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     # Default per-key limits (a key can override them)
     rate_limit_requests_per_minute: int = Field(default=60, ge=1)
     rate_limit_tokens_per_day: int = Field(default=200_000, ge=1)
+    # PII masking: emails, phones, card numbers and Aadhaar-like numbers become
+    # placeholders before a prompt reaches a provider, cache or embedding API.
+    pii_masking_enabled: bool = True
+    # Put the original values back into the response (per request: x-pii-restore header).
+    pii_restore_response: bool = True
 
     @field_validator("database_url")
     @classmethod

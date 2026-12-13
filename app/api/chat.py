@@ -14,6 +14,7 @@ from app.providers.base import ProviderError
 from app.schemas.chat import ChatCompletion, ChatCompletionRequest
 from app.services.cache import CacheMode, ExactCache, cache_key
 from app.services.fallback import Candidate, FallbackResult, call_with_fallback
+from app.services.pii import PiiMasker, restore_completion
 from app.services.pricing import PriceTable
 from app.services.ratelimit import RateLimiter
 from app.services.request_log import CallRecord, call_record
@@ -33,6 +34,14 @@ class ModelInfo(BaseModel):
 class ModelList(BaseModel):
     object: Literal["list"] = "list"
     data: list[ModelInfo]
+
+
+_FALSE_VALUES = {"false", "0", "no", "off"}
+
+
+def _restore_wanted(request: Request, default: bool) -> bool:
+    header = request.headers.get("x-pii-restore")
+    return default if header is None else header.strip().lower() not in _FALSE_VALUES
 
 
 def _model_router(request: Request) -> ModelRouter:
@@ -131,13 +140,24 @@ async def chat_completions(
         )
     candidates = _candidates(body.model, request)  # unknown model: 400 before any cache work
 
+    # Mask PII first: cache keys, embeddings and provider calls only ever see placeholders.
+    pii_mapping: dict[str, str] = {}
+    if settings.pii_masking_enabled:
+        masked = PiiMasker().mask_request(body)
+        body, pii_mapping = masked.request, masked.mapping
+        response.headers["x-pii-masked"] = str(masked.count)
+    restore = bool(pii_mapping) and _restore_wanted(request, settings.pii_restore_response)
+
+    def finish(completion: ChatCompletion) -> ChatCompletion:
+        return restore_completion(completion, pii_mapping) if restore else completion
+
     cache: ExactCache = request.app.state.exact_cache
     mode = CacheMode.from_header(request.headers.get("cache-control"))
     namespace = "shared" if settings.cache_shared_across_keys else str(api_key.id)
     key = cache_key(body, namespace)
 
     if mode.read and (cached := await cache.get(key)) is not None:
-        return _serve_cached(cached, "exact", candidates[0], request, record, response)
+        return finish(_serve_cached(cached, "exact", candidates[0], request, record, response))
 
     semantic: SemanticCache = request.app.state.semantic_cache
     # One embedding per request, used for both the lookup and the store.
@@ -148,8 +168,8 @@ async def chat_completions(
             if mode.write:
                 await cache.set(key, hit.completion)  # next identical request: exact hit
             response.headers["x-cache-similarity"] = f"{hit.similarity:.4f}"
-            return _serve_cached(
-                hit.completion, "semantic", candidates[0], request, record, response
+            return finish(
+                _serve_cached(hit.completion, "semantic", candidates[0], request, record, response)
             )
 
     # The daily token budget only guards provider calls: cache hits above are free.
@@ -189,7 +209,7 @@ async def chat_completions(
     response.headers["x-gateway-upstream-model"] = result.route.model
     response.headers["x-gateway-attempts"] = str(result.attempts)
     response.headers["x-gateway-fallback"] = str(result.fallback_used).lower()
-    return completion
+    return finish(completion)
 
 
 @router.get("/models", response_model=ModelList)
