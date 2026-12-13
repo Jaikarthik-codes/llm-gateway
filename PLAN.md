@@ -27,7 +27,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 ## Milestone 3: Ship (Dec 16)
 - [x] 3.1 Streaming (SSE) for /v1/chat/completions on both providers
 - [x] 3.2 Stats endpoint: requests, cache hit rate, avg latency, cost saved, provider split (last 24h)
-- [ ] 3.3 Dashboard: one static HTML page calling the stats endpoint, auto-refresh
+- [x] 3.3 Dashboard: one static HTML page calling the stats endpoint, auto-refresh
 - [ ] 3.4 Demo: script showing the official OpenAI Python client pointed at the gateway by changing base_url
 - [ ] 3.5 Benchmark script: run 100 mixed prompts, record cache hit rate and latency before/after; save results for README
 - [ ] 3.6 GitHub Actions CI: ruff + pytest with postgres and redis services

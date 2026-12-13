@@ -7,9 +7,12 @@ Run with the app factory, so nothing happens at import time:
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api import chat, health, keys, stats, usage
 from app.api.errors import register_error_handlers
@@ -28,6 +31,8 @@ from app.services.router import ModelRouter, load_models_config
 from app.services.semantic_cache import SemanticCache
 
 logger = logging.getLogger(__name__)
+
+DASHBOARD_DIR = Path(__file__).resolve().parent.parent / "dashboard"
 
 
 def _semantic_cache(app: FastAPI, settings: Settings) -> SemanticCache:
@@ -106,4 +111,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(chat.router)
     app.include_router(usage.router)
     app.include_router(stats.router)
+    # Static dashboard: the page asks for the admin token and calls /admin/stats.
+    app.mount("/dashboard", StaticFiles(directory=DASHBOARD_DIR, html=True), name="dashboard")
+
+    @app.get("/", include_in_schema=False)
+    async def root() -> RedirectResponse:
+        return RedirectResponse("/dashboard/")
+
     return app
