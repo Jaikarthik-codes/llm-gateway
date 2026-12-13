@@ -16,6 +16,9 @@ os.environ["ADMIN_TOKEN"] = "test-admin-token-0123456789"
 # Fake provider keys: tests never call real providers (respx mocks them).
 os.environ["GROQ_API_KEY"] = "test-groq-key"
 os.environ["GEMINI_API_KEY"] = "test-gemini-key"
+# Off by default so tests of other features need not mock embeddings; semantic-cache
+# tests turn it on through their own settings.
+os.environ["SEMANTIC_CACHE_ENABLED"] = "false"
 os.environ["RETRY_BASE_DELAY_SECONDS"] = "0"  # no real waiting between retries in tests
 os.environ["RETRY_MAX_DELAY_SECONDS"] = "1"  # longer Retry-After values skip to the fallback
 os.environ["MODELS_CONFIG_PATH"] = os.path.join(

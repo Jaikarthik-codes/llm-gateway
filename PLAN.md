@@ -18,7 +18,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 - [x] 2.1 Fallback: on timeout/429/5xx, retry with backoff, then switch to the backup provider; log which one answered
 - [x] 2.2 Simple circuit breaker: skip a provider for N seconds after repeated failures
 - [x] 2.3 Exact cache in Redis (hash of normalized request), with TTL
-- [ ] 2.4 Semantic cache: embed the last user message, pgvector similarity search, threshold in config; return cached answer with header `x-cache: semantic`
+- [x] 2.4 Semantic cache: embed the last user message, pgvector similarity search, threshold in config; return cached answer with header `x-cache: semantic`
 - [ ] 2.5 Rate limiting per API key in Redis (requests per minute + tokens per day), 429 with Retry-After
 - [ ] 2.6 Cost tracking: price table per model in config; cost stored per request; `GET /v1/usage` per key
 - [ ] 2.7 PII masking: emails, phone numbers (incl. Indian +91), card-like numbers, Aadhaar-like 12 digits masked before sending; option to restore in response

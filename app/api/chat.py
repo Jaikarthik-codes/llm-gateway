@@ -15,6 +15,7 @@ from app.services.cache import CacheMode, ExactCache, cache_key
 from app.services.fallback import Candidate, FallbackResult, call_with_fallback
 from app.services.request_log import CallRecord, call_record
 from app.services.router import ModelRouter, UnknownModelError
+from app.services.semantic_cache import SemanticCache
 
 router = APIRouter(prefix="/v1", tags=["chat"])
 
@@ -118,12 +119,25 @@ async def chat_completions(
     if mode.read and (cached := await cache.get(key)) is not None:
         return _serve_cached(cached, "exact", record, response)
 
+    semantic: SemanticCache = request.app.state.semantic_cache
+    # One embedding per request, used for both the lookup and the store.
+    embedding = await semantic.embed_query(body)
+    if mode.read and embedding is not None:
+        hit = await semantic.lookup(body, namespace, embedding)
+        if hit is not None:
+            if mode.write:
+                await cache.set(key, hit.completion)  # next identical request: exact hit
+            response.headers["x-cache-similarity"] = f"{hit.similarity:.4f}"
+            return _serve_cached(hit.completion, "semantic", record, response)
+
     result = await _call_providers(candidates, body, request, record)
     completion = result.completion
     completion.model = body.model
     _record_usage(record, completion)
     if mode.write:
         await cache.set(key, completion)
+        if embedding is not None:
+            await semantic.store(body, namespace, embedding, completion)
 
     response.headers["x-cache"] = "miss" if mode.read else "bypass"
     response.headers["x-gateway-provider"] = result.provider.name

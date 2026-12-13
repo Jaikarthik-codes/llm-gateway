@@ -88,7 +88,11 @@ class CacheEntry(Base):
     __tablename__ = "cache_entries"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    # API key id, or "shared" when the cache is shared across keys.
+    namespace: Mapped[str] = mapped_column(String(64))
     model: Mapped[str] = mapped_column(String(100))
+    # Hash of every message except the last user message, plus sampling options.
+    context_hash: Mapped[str] = mapped_column(String(64))
     prompt: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM))
     response: Mapped[dict[str, Any]] = mapped_column(JSONB)
@@ -97,6 +101,7 @@ class CacheEntry(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
     __table_args__ = (
+        Index("ix_cache_entries_lookup", "namespace", "model", "context_hash"),
         # HNSW index for fast approximate cosine-similarity search.
         Index(
             "ix_cache_entries_embedding_hnsw",

@@ -4,6 +4,7 @@ Run with the app factory, so nothing happens at import time:
     uvicorn app.main:create_app --factory
 """
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -16,12 +17,34 @@ from app.config import Settings, get_settings
 from app.db.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.logging_config import RequestIdMiddleware, configure_logging
+from app.providers.embeddings import GeminiEmbedder
 from app.providers.registry import build_providers
 from app.services.cache import ExactCache
 from app.services.circuit_breaker import CircuitBreaker
 from app.services.fallback import RetryPolicy
 from app.services.request_log import RequestLogMiddleware
 from app.services.router import ModelRouter, load_models_file
+from app.services.semantic_cache import SemanticCache
+
+logger = logging.getLogger(__name__)
+
+
+def _semantic_cache(app: FastAPI, settings: Settings) -> SemanticCache:
+    enabled = settings.semantic_cache_enabled and settings.gemini_api_key is not None
+    if settings.semantic_cache_enabled and not enabled:
+        logger.info("semantic cache disabled: GEMINI_API_KEY is needed for embeddings")
+    embedder = GeminiEmbedder(
+        settings.gemini_api_key.get_secret_value() if settings.gemini_api_key else "",
+        app.state.http,
+        model=settings.embedding_model,
+    )
+    return SemanticCache(
+        app.state.session_factory,
+        embedder,
+        threshold=settings.semantic_cache_threshold,
+        ttl_seconds=settings.cache_ttl_seconds,
+        enabled=enabled,
+    )
 
 
 @asynccontextmanager
@@ -42,6 +65,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.exact_cache = ExactCache(
         app.state.redis, settings.cache_ttl_seconds, enabled=settings.exact_cache_enabled
     )
+    app.state.semantic_cache = _semantic_cache(app, settings)
     app.state.circuit_breaker = CircuitBreaker(
         failure_threshold=settings.circuit_failure_threshold,
         cooldown_seconds=settings.circuit_cooldown_seconds,

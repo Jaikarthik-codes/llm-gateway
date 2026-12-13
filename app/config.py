@@ -49,6 +49,12 @@ class Settings(BaseSettings):
     cache_ttl_seconds: int = Field(default=3600, ge=1)
     # Off: each API key has its own cache, so one app never sees another app's answers.
     cache_shared_across_keys: bool = False
+    # Semantic cache (needs GEMINI_API_KEY for embeddings)
+    semantic_cache_enabled: bool = True
+    # Cosine similarity needed for a hit. High on purpose: "capital of France?" and
+    # "capital of Germany?" can be close. Tune with the benchmark script.
+    semantic_cache_threshold: float = Field(default=0.95, gt=0, le=1)
+    embedding_model: str = "gemini-embedding-2"
 
     @field_validator("database_url")
     @classmethod
