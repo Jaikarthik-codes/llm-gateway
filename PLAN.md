@@ -31,7 +31,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 - [x] 3.4 Demo: script showing the official OpenAI Python client pointed at the gateway by changing base_url
 - [ ] 3.5 Benchmark script: run 100 mixed prompts, record cache hit rate and latency before/after; save results for README
   - BLOCKED (real numbers): needs GROQ_API_KEY and GEMINI_API_KEY. Done: script, offline mock providers, simulated run saved in benchmarks/results/simulated.{md,json} (clearly labelled). To finish: run `benchmarks/run_benchmark.py --name real` against real providers, then tick.
-- [ ] 3.6 GitHub Actions CI: ruff + pytest with postgres and redis services
+- [x] 3.6 GitHub Actions CI: ruff + pytest with postgres and redis services
 - [ ] 3.7 Deploy to a free host; write the exact steps in docs/deploy.md
 - [ ] 3.8 README: problem, architecture diagram (mermaid), features, benchmark numbers, how to run, design decisions and trade-offs
 
