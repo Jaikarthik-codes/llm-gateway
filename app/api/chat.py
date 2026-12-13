@@ -1,16 +1,19 @@
 """OpenAI-compatible endpoints: POST /v1/chat/completions and GET /v1/models."""
 
+import time
+import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Request, Response, status
 from pydantic import BaseModel
 
-from app.api.deps import ApiKeyDep
+from app.api.deps import ApiKeyDep, SettingsDep
 from app.api.errors import GatewayError, from_provider_error
 from app.providers.base import ProviderError
 from app.schemas.chat import ChatCompletion, ChatCompletionRequest
-from app.services.fallback import call_with_fallback
-from app.services.request_log import call_record
+from app.services.cache import CacheMode, ExactCache, cache_key
+from app.services.fallback import Candidate, FallbackResult, call_with_fallback
+from app.services.request_log import CallRecord, call_record
 from app.services.router import ModelRouter, UnknownModelError
 
 router = APIRouter(prefix="/v1", tags=["chat"])
@@ -32,22 +35,28 @@ def _model_router(request: Request) -> ModelRouter:
     return request.app.state.model_router
 
 
-@router.post("/chat/completions", response_model=ChatCompletion)
-async def chat_completions(
-    body: ChatCompletionRequest, _: ApiKeyDep, request: Request, response: Response
+def _record_usage(record: CallRecord | None, completion: ChatCompletion) -> None:
+    if record is not None and completion.usage is not None:
+        record.prompt_tokens = completion.usage.prompt_tokens
+        record.completion_tokens = completion.usage.completion_tokens
+
+
+def _serve_cached(
+    cached: ChatCompletion, kind: str, record: CallRecord | None, response: Response
 ) -> ChatCompletion:
-    record = call_record(request)
     if record is not None:
-        record.model = body.model
-    if body.stream:
-        raise GatewayError(
-            status.HTTP_400_BAD_REQUEST,
-            "stream=true is not supported yet.",
-            code="unsupported_parameter",
-            param="stream",
-        )
+        record.cache = kind
+        _record_usage(record, cached)
+    response.headers["x-cache"] = kind
+    # A cached answer is a new completion for the client: give it a fresh id and time.
+    return cached.model_copy(
+        update={"id": f"chatcmpl-{uuid.uuid4().hex}", "created": int(time.time())}
+    )
+
+
+def _candidates(model: str, request: Request) -> list[Candidate]:
     try:
-        candidates = _model_router(request).candidates(body.model)
+        return _model_router(request).candidates(model)
     except UnknownModelError as exc:
         raise GatewayError(
             status.HTTP_400_BAD_REQUEST,
@@ -56,6 +65,13 @@ async def chat_completions(
             param="model",
         ) from None
 
+
+async def _call_providers(
+    candidates: list[Candidate],
+    body: ChatCompletionRequest,
+    request: Request,
+    record: CallRecord | None,
+) -> FallbackResult:
     try:
         result = await call_with_fallback(
             candidates,
@@ -67,17 +83,49 @@ async def chat_completions(
         if record is not None:
             record.provider, record.attempts = exc.provider, exc.attempts
         raise from_provider_error(exc) from exc
-
-    completion = result.completion
     if record is not None:
         record.provider = result.provider.name
         record.attempts = result.attempts
         record.fallback_used = result.fallback_used
-        if completion.usage is not None:
-            record.prompt_tokens = completion.usage.prompt_tokens
-            record.completion_tokens = completion.usage.completion_tokens
+    return result
 
+
+@router.post("/chat/completions", response_model=ChatCompletion)
+async def chat_completions(
+    body: ChatCompletionRequest,
+    api_key: ApiKeyDep,
+    settings: SettingsDep,
+    request: Request,
+    response: Response,
+) -> ChatCompletion:
+    record = call_record(request)
+    if record is not None:
+        record.model = body.model
+    if body.stream:
+        raise GatewayError(
+            status.HTTP_400_BAD_REQUEST,
+            "stream=true is not supported yet.",
+            code="unsupported_parameter",
+            param="stream",
+        )
+    candidates = _candidates(body.model, request)  # unknown model: 400 before any cache work
+
+    cache: ExactCache = request.app.state.exact_cache
+    mode = CacheMode.from_header(request.headers.get("cache-control"))
+    namespace = "shared" if settings.cache_shared_across_keys else str(api_key.id)
+    key = cache_key(body, namespace)
+
+    if mode.read and (cached := await cache.get(key)) is not None:
+        return _serve_cached(cached, "exact", record, response)
+
+    result = await _call_providers(candidates, body, request, record)
+    completion = result.completion
     completion.model = body.model
+    _record_usage(record, completion)
+    if mode.write:
+        await cache.set(key, completion)
+
+    response.headers["x-cache"] = "miss" if mode.read else "bypass"
     response.headers["x-gateway-provider"] = result.provider.name
     response.headers["x-gateway-upstream-model"] = result.route.model
     response.headers["x-gateway-attempts"] = str(result.attempts)

@@ -35,6 +35,7 @@ class CallRecord:
     completion_tokens: int = 0
     attempts: int = 0
     fallback_used: bool = False
+    cache: str | None = None
     error: str | None = None
 
 
@@ -76,6 +77,7 @@ async def store_call(
                 status_code=outcome.status_code,
                 attempts=record.attempts,
                 fallback_used=record.fallback_used,
+                cache=record.cache,
                 error=record.error,
             )
         )

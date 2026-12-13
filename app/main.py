@@ -17,6 +17,7 @@ from app.db.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.logging_config import RequestIdMiddleware, configure_logging
 from app.providers.registry import build_providers
+from app.services.cache import ExactCache
 from app.services.circuit_breaker import CircuitBreaker
 from app.services.fallback import RetryPolicy
 from app.services.request_log import RequestLogMiddleware
@@ -37,6 +38,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         max_retries=settings.provider_max_retries,
         base_delay=settings.retry_base_delay_seconds,
         max_delay=settings.retry_max_delay_seconds,
+    )
+    app.state.exact_cache = ExactCache(
+        app.state.redis, settings.cache_ttl_seconds, enabled=settings.exact_cache_enabled
     )
     app.state.circuit_breaker = CircuitBreaker(
         failure_threshold=settings.circuit_failure_threshold,

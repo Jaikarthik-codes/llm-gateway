@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     # Circuit breaker: skip a provider for a cooldown after this many failures in a row.
     circuit_failure_threshold: int = Field(default=5, ge=1, le=100)
     circuit_cooldown_seconds: float = Field(default=30.0, gt=0, le=3600)
+    # Response cache
+    exact_cache_enabled: bool = True
+    cache_ttl_seconds: int = Field(default=3600, ge=1)
+    # Off: each API key has its own cache, so one app never sees another app's answers.
+    cache_shared_across_keys: bool = False
 
     @field_validator("database_url")
     @classmethod
