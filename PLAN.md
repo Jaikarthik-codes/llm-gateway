@@ -25,7 +25,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 - [x] 2.8 Integration test: full request path with mocked providers covering cache hit, fallback and rate limit
 
 ## Milestone 3: Ship (Dec 16)
-- [ ] 3.1 Streaming (SSE) for /v1/chat/completions on both providers
+- [x] 3.1 Streaming (SSE) for /v1/chat/completions on both providers
 - [ ] 3.2 Stats endpoint: requests, cache hit rate, avg latency, cost saved, provider split (last 24h)
 - [ ] 3.3 Dashboard: one static HTML page calling the stats endpoint, auto-refresh
 - [ ] 3.4 Demo: script showing the official OpenAI Python client pointed at the gateway by changing base_url

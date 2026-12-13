@@ -25,6 +25,7 @@ dev = [
     "respx>=0.23",
     "ruff>=0.17",
     "asgi-lifespan>=2.1",
+    "openai>=3.68.0",
 ]
 
 [tool.uv]

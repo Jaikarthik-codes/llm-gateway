@@ -77,13 +77,6 @@ async def test_invalid_body_is_400(client: httpx.AsyncClient) -> None:
     assert response.json()["error"]["param"] == "messages"
 
 
-async def test_stream_is_not_supported_yet(client: httpx.AsyncClient) -> None:
-    headers = await auth_headers(client)
-    response = await client.post("/v1/chat/completions", json=_body(stream=True), headers=headers)
-    assert response.status_code == 400
-    assert response.json()["error"]["param"] == "stream"
-
-
 @pytest.mark.parametrize(
     ("upstream", "status", "code"),
     [
