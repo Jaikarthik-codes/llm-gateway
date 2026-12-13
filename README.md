@@ -6,6 +6,14 @@ semantic caching, rate limits, cost tracking and PII masking.
 
 > Work in progress. See [PLAN.md](PLAN.md) for the build plan and progress log.
 
+## Quick start (Docker)
+
+```bash
+cp .env.example .env   # then fill in the values
+docker compose up --build
+curl localhost:8000/health
+```
+
 ## Quick start (local)
 
 ```bash
