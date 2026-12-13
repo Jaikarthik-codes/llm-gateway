@@ -9,6 +9,7 @@ from app.api.deps import ApiKeyDep
 from app.api.errors import GatewayError, from_provider_error
 from app.providers.base import ProviderError
 from app.schemas.chat import ChatCompletion, ChatCompletionRequest
+from app.services.request_log import call_record
 from app.services.router import ModelRouter, UnknownModelError
 
 router = APIRouter(prefix="/v1", tags=["chat"])
@@ -34,6 +35,9 @@ def _model_router(request: Request) -> ModelRouter:
 async def chat_completions(
     body: ChatCompletionRequest, _: ApiKeyDep, request: Request, response: Response
 ) -> ChatCompletion:
+    record = call_record(request)
+    if record is not None:
+        record.model = body.model
     if body.stream:
         raise GatewayError(
             status.HTTP_400_BAD_REQUEST,
@@ -51,10 +55,16 @@ async def chat_completions(
             param="model",
         ) from None
 
+    if record is not None:
+        record.provider = provider.name
     try:
         completion = await provider.chat(body, route.model)
     except ProviderError as exc:
         raise from_provider_error(exc) from exc
+
+    if record is not None and completion.usage is not None:
+        record.prompt_tokens = completion.usage.prompt_tokens
+        record.completion_tokens = completion.usage.completion_tokens
 
     completion.model = body.model
     response.headers["x-gateway-provider"] = provider.name

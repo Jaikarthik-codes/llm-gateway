@@ -19,6 +19,7 @@ from app.providers.base import (
     ProviderRateLimitError,
     ProviderTimeoutError,
 )
+from app.services.request_log import record_error
 
 logger = logging.getLogger(__name__)
 
@@ -93,8 +94,9 @@ def error_body(
     return {"error": {"message": message, "type": type, "param": param, "code": code}}
 
 
-async def _gateway_error(_: Request, exc: Exception) -> JSONResponse:
+async def _gateway_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, GatewayError)
+    record_error(request, exc.code, exc.message)
     return JSONResponse(
         error_body(exc.message, exc.type, exc.code, exc.param),
         status_code=exc.status_code,
@@ -108,7 +110,7 @@ def _location(loc: tuple[Any, ...]) -> str:
     return ".".join(parts)
 
 
-async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
+async def _validation_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     errors = exc.errors()
     first = errors[0] if errors else {"loc": (), "msg": "Invalid request"}
@@ -116,6 +118,7 @@ async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
     message = f"{param}: {first['msg']}" if param else str(first["msg"])
     if len(errors) > 1:
         message += f" (and {len(errors) - 1} more error(s))"
+    record_error(request, "invalid_request", message)
     return JSONResponse(
         error_body(message, "invalid_request_error", "invalid_request", param or None),
         status_code=status.HTTP_400_BAD_REQUEST,
@@ -132,8 +135,9 @@ async def _http_exception(_: Request, exc: Exception) -> JSONResponse:
     )
 
 
-async def _unhandled(_: Request, exc: Exception) -> JSONResponse:
+async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
     logger.exception("unhandled error", exc_info=exc)
+    record_error(request, "internal_error", type(exc).__name__)
     return JSONResponse(
         error_body("Internal server error", "server_error", "internal_error"),
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

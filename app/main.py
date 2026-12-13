@@ -17,6 +17,7 @@ from app.db.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.logging_config import RequestIdMiddleware, configure_logging
 from app.providers.registry import build_providers
+from app.services.request_log import RequestLogMiddleware
 from app.services.router import ModelRouter, load_models_file
 
 
@@ -50,6 +51,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     # Validate the routing file at startup so a bad file fails fast.
     app.state.model_routes = load_models_file(settings.models_config_path)
+    # Starlette runs the last-added middleware first: RequestId wraps RequestLog.
+    app.add_middleware(RequestLogMiddleware)
     app.add_middleware(RequestIdMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)

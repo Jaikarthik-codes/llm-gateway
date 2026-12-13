@@ -62,7 +62,7 @@ class RequestLog(Base):
         ForeignKey("api_keys.id", ondelete="SET NULL")
     )
     provider: Mapped[str | None] = mapped_column(String(32))
-    model: Mapped[str] = mapped_column(String(100))
+    model: Mapped[str | None] = mapped_column(String(100))
     prompt_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     completion_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     total_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

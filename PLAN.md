@@ -12,7 +12,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
 - [x] 1.7 Provider interface + Groq adapter (non-streaming), mapped to the OpenAI response shape; tests with respx
 - [x] 1.8 Gemini adapter (non-streaming), same shape; tests
 - [x] 1.9 Model routing: model name maps to provider (config file); unknown model returns 400
-- [ ] 1.10 Request logging: every call stored with key, provider, model, tokens, latency, status
+- [x] 1.10 Request logging: every call stored with key, provider, model, tokens, latency, status
 
 ## Milestone 2: Smart features (Dec 15)
 - [ ] 2.1 Fallback: on timeout/429/5xx, retry with backoff, then switch to the backup provider; log which one answered
