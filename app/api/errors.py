@@ -4,12 +4,21 @@ OpenAI client libraries parse this shape, so every error the gateway returns use
 """
 
 import logging
+import math
 from typing import Any
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.providers.base import (
+    ProviderAuthError,
+    ProviderBadRequestError,
+    ProviderError,
+    ProviderRateLimitError,
+    ProviderTimeoutError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +41,50 @@ class GatewayError(Exception):
         self.code = code
         self.param = param
         self.headers = headers
+
+
+def from_provider_error(exc: ProviderError) -> GatewayError:
+    """Translate a provider failure into the HTTP error the client sees."""
+    if isinstance(exc, ProviderTimeoutError):
+        return GatewayError(
+            504,
+            f"The {exc.provider} provider timed out.",
+            type="server_error",
+            code="provider_timeout",
+        )
+    if isinstance(exc, ProviderRateLimitError):
+        headers = (
+            {"Retry-After": str(math.ceil(exc.retry_after))}
+            if exc.retry_after is not None
+            else None
+        )
+        return GatewayError(
+            429,
+            f"The {exc.provider} provider is rate limiting requests. Try again later.",
+            type="rate_limit_error",
+            code="provider_rate_limited",
+            headers=headers,
+        )
+    if isinstance(exc, ProviderAuthError):
+        logger.error("provider rejected gateway credentials", extra={"provider": exc.provider})
+        return GatewayError(
+            502,
+            f"The gateway could not authenticate with the {exc.provider} provider.",
+            type="server_error",
+            code="provider_auth_failed",
+        )
+    if isinstance(exc, ProviderBadRequestError):
+        return GatewayError(
+            400,
+            f"The {exc.provider} provider rejected the request: {exc.message}",
+            code="provider_bad_request",
+        )
+    return GatewayError(
+        502,
+        f"The {exc.provider} provider is unavailable.",
+        type="server_error",
+        code="provider_unavailable",
+    )
 
 
 def error_body(

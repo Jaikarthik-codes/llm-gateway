@@ -7,14 +7,17 @@ Run with the app factory, so nothing happens at import time:
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 
-from app.api import health, keys
+from app.api import chat, health, keys
 from app.api.errors import register_error_handlers
 from app.config import Settings, get_settings
 from app.db.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.logging_config import RequestIdMiddleware, configure_logging
+from app.providers.registry import build_providers
+from app.services.router import ModelRouter, load_models_file
 
 
 @asynccontextmanager
@@ -23,9 +26,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.engine = create_engine(settings.database_url)
     app.state.session_factory = create_session_factory(app.state.engine)
     app.state.redis = create_redis(settings.redis_url)
+    # One shared HTTP client: pooled connections to providers.
+    app.state.http = httpx.AsyncClient(timeout=settings.provider_timeout_seconds)
+    providers = build_providers(settings, app.state.http)
+    app.state.model_router = ModelRouter(app.state.model_routes, providers)
     try:
         yield
     finally:
+        await app.state.http.aclose()
         await app.state.redis.aclose()
         await app.state.engine.dispose()
 
@@ -40,8 +48,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
+    # Validate the routing file at startup so a bad file fails fast.
+    app.state.model_routes = load_models_file(settings.models_config_path)
     app.add_middleware(RequestIdMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(keys.router)
+    app.include_router(chat.router)
     return app

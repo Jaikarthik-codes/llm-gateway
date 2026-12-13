@@ -35,6 +35,8 @@ class Settings(BaseSettings):
 
     # Optional
     log_level: str = "INFO"
+    models_config_path: Path = Path("models.yaml")
+    provider_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
 
     @field_validator("database_url")
     @classmethod

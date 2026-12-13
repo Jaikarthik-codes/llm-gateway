@@ -16,6 +16,9 @@ os.environ["ADMIN_TOKEN"] = "test-admin-token-0123456789"
 # Fake provider keys: tests never call real providers (respx mocks them).
 os.environ["GROQ_API_KEY"] = "test-groq-key"
 os.environ["GEMINI_API_KEY"] = "test-gemini-key"
+os.environ["MODELS_CONFIG_PATH"] = os.path.join(
+    os.path.dirname(__file__), "fixtures", "models.yaml"
+)
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -110,3 +113,9 @@ async def create_api_key(client: httpx.AsyncClient, name: str = "test-app") -> d
     response = await client.post("/admin/keys", json={"name": name}, headers=ADMIN_HEADERS)
     assert response.status_code == 201, response.text
     return response.json()
+
+
+async def auth_headers(client: httpx.AsyncClient) -> dict[str, str]:
+    """Create a client API key and return the headers that use it."""
+    created = await create_api_key(client)
+    return {"Authorization": f"Bearer {created['key']}"}

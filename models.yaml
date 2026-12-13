@@ -1,0 +1,29 @@
+# Model routing: clients send `model: <name>`; the gateway calls `provider`
+# with the provider's own `model` id. Models whose provider has no API key
+# configured are skipped at startup.
+#
+# Model ids checked against the provider docs on 2026-12-13 (free tier):
+#   Groq:   https://console.groq.com/docs/models
+#   Gemini: https://ai.google.dev/gemini-api/docs/models
+models:
+  # Short aliases
+  fast:
+    provider: groq
+    model: openai/gpt-oss-20b
+  smart:
+    provider: gemini
+    model: gemini-4-hydrogen
+
+  # Provider model ids, usable directly
+  openai/gpt-oss-20b:
+    provider: groq
+    model: openai/gpt-oss-20b
+  openai/gpt-oss-120b:
+    provider: groq
+    model: openai/gpt-oss-120b
+  gemini-4-hydrogen:
+    provider: gemini
+    model: gemini-4-hydrogen
+  gemini-3.5-flash-lite:
+    provider: gemini
+    model: gemini-3.5-flash-lite
