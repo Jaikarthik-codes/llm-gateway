@@ -7,12 +7,13 @@ from typing import Literal
 from fastapi import APIRouter, Request, Response, status
 from pydantic import BaseModel
 
-from app.api.deps import ApiKeyDep, SettingsDep
-from app.api.errors import GatewayError, from_provider_error
+from app.api.deps import ApiKeyDep, RateLimitedKeyDep, SettingsDep, key_limits
+from app.api.errors import GatewayError, from_provider_error, rate_limited
 from app.providers.base import ProviderError
 from app.schemas.chat import ChatCompletion, ChatCompletionRequest
 from app.services.cache import CacheMode, ExactCache, cache_key
 from app.services.fallback import Candidate, FallbackResult, call_with_fallback
+from app.services.ratelimit import RateLimiter
 from app.services.request_log import CallRecord, call_record
 from app.services.router import ModelRouter, UnknownModelError
 from app.services.semantic_cache import SemanticCache
@@ -94,7 +95,7 @@ async def _call_providers(
 @router.post("/chat/completions", response_model=ChatCompletion)
 async def chat_completions(
     body: ChatCompletionRequest,
-    api_key: ApiKeyDep,
+    api_key: RateLimitedKeyDep,
     settings: SettingsDep,
     request: Request,
     response: Response,
@@ -130,10 +131,20 @@ async def chat_completions(
             response.headers["x-cache-similarity"] = f"{hit.similarity:.4f}"
             return _serve_cached(hit.completion, "semantic", record, response)
 
+    # The daily token budget only guards provider calls: cache hits above are free.
+    limiter: RateLimiter = request.app.state.rate_limiter
+    tokens = await limiter.check_tokens(str(api_key.id), key_limits(api_key, settings))
+    if not tokens.allowed:
+        raise rate_limited("tokens", tokens.limit, tokens.retry_after)
+    response.headers["x-ratelimit-limit-tokens"] = str(tokens.limit)
+    response.headers["x-ratelimit-remaining-tokens"] = str(tokens.remaining)
+
     result = await _call_providers(candidates, body, request, record)
     completion = result.completion
     completion.model = body.model
     _record_usage(record, completion)
+    if completion.usage is not None:
+        await limiter.add_tokens(str(api_key.id), completion.usage.total_tokens)
     if mode.write:
         await cache.set(key, completion)
         if embedding is not None:

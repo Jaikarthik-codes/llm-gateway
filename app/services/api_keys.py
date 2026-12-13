@@ -27,10 +27,20 @@ def hash_key(raw_key: str) -> str:
     return hashlib.sha256(raw_key.encode()).hexdigest()
 
 
-async def create_key(session: AsyncSession, name: str) -> tuple[ApiKey, str]:
+async def create_key(
+    session: AsyncSession,
+    name: str,
+    *,
+    requests_per_minute: int | None = None,
+    tokens_per_day: int | None = None,
+) -> tuple[ApiKey, str]:
     raw_key = generate_key()
     api_key = ApiKey(
-        name=name, key_prefix=raw_key[:DISPLAY_PREFIX_LENGTH], key_hash=hash_key(raw_key)
+        name=name,
+        key_prefix=raw_key[:DISPLAY_PREFIX_LENGTH],
+        key_hash=hash_key(raw_key),
+        requests_per_minute=requests_per_minute,
+        tokens_per_day=tokens_per_day,
     )
     session.add(api_key)
     await session.commit()

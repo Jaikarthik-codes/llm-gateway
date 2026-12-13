@@ -22,6 +22,7 @@ from app.providers.registry import build_providers
 from app.services.cache import ExactCache
 from app.services.circuit_breaker import CircuitBreaker
 from app.services.fallback import RetryPolicy
+from app.services.ratelimit import RateLimiter
 from app.services.request_log import RequestLogMiddleware
 from app.services.router import ModelRouter, load_models_file
 from app.services.semantic_cache import SemanticCache
@@ -66,6 +67,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.redis, settings.cache_ttl_seconds, enabled=settings.exact_cache_enabled
     )
     app.state.semantic_cache = _semantic_cache(app, settings)
+    app.state.rate_limiter = RateLimiter(app.state.redis)
     app.state.circuit_breaker = CircuitBreaker(
         failure_threshold=settings.circuit_failure_threshold,
         cooldown_seconds=settings.circuit_cooldown_seconds,

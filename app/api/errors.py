@@ -45,6 +45,17 @@ class GatewayError(Exception):
         self.headers = headers
 
 
+def rate_limited(kind: str, limit: int, retry_after: float) -> GatewayError:
+    unit = "requests per minute" if kind == "requests" else "tokens per day"
+    return GatewayError(
+        429,
+        f"Rate limit reached for this API key: {limit} {unit}. Try again later.",
+        type="rate_limit_error",
+        code="rate_limit_exceeded",
+        headers={"Retry-After": str(max(1, math.ceil(retry_after)))},
+    )
+
+
 def from_provider_error(exc: ProviderError) -> GatewayError:
     """Translate a provider failure into the HTTP error the client sees."""
     if isinstance(exc, CircuitOpenError):

@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     # "capital of Germany?" can be close. Tune with the benchmark script.
     semantic_cache_threshold: float = Field(default=0.95, gt=0, le=1)
     embedding_model: str = "gemini-embedding-2"
+    # Default per-key limits (a key can override them)
+    rate_limit_requests_per_minute: int = Field(default=60, ge=1)
+    rate_limit_tokens_per_day: int = Field(default=200_000, ge=1)
 
     @field_validator("database_url")
     @classmethod
