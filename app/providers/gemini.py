@@ -5,6 +5,7 @@ Docs: https://ai.google.dev/api/generate-content
 - the API key goes in the x-goog-api-key header, never in the URL
 """
 
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
@@ -15,9 +16,11 @@ from app.providers.base import (
     ProviderAuthError,
     ProviderBadRequestError,
     ProviderUnavailableError,
+    StreamDelta,
     post_json,
+    stream_sse,
 )
-from app.schemas.chat import ChatCompletion, ChatCompletionRequest, FinishReason
+from app.schemas.chat import ChatCompletion, ChatCompletionRequest, FinishReason, Usage
 
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
@@ -160,3 +163,41 @@ class GeminiProvider(Provider):
             prompt_tokens=usage.promptTokenCount,
             completion_tokens=completion_tokens,
         )
+
+    async def stream(  # type: ignore[override]
+        self, request: ChatCompletionRequest, model: str
+    ) -> AsyncIterator[StreamDelta]:
+        events = stream_sse(
+            self._http,
+            self.name,
+            f"{self._base_url}/models/{model}:streamGenerateContent",
+            payload=self.build_payload(request),
+            headers={"x-goog-api-key": self._api_key},
+            params={"alt": "sse"},
+            timeout_seconds=self._timeout,
+        )
+        async for event in events:
+            try:
+                chunk = _GeminiResponse.model_validate(event)
+            except ValidationError as exc:
+                raise ProviderUnavailableError(self.name, "unexpected stream chunk") from exc
+            content, finish = "", None
+            if chunk.candidates:
+                candidate = chunk.candidates[0]
+                parts = candidate.content.parts if candidate.content else []
+                content = "".join(p.text for p in parts if p.text and not p.thought)
+                if candidate.finishReason:
+                    finish = _FINISH_REASONS.get(candidate.finishReason, "stop")
+            elif chunk.promptFeedback and chunk.promptFeedback.blockReason:
+                finish = "content_filter"
+            usage = None
+            if chunk.usageMetadata is not None:  # cumulative: the last one is the total
+                meta = chunk.usageMetadata
+                completion = meta.candidatesTokenCount + meta.thoughtsTokenCount
+                usage = Usage(
+                    prompt_tokens=meta.promptTokenCount,
+                    completion_tokens=completion,
+                    total_tokens=meta.promptTokenCount + completion,
+                )
+            if content or finish or usage:
+                yield StreamDelta(content=content, finish_reason=finish, usage=usage)

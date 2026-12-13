@@ -5,6 +5,7 @@ Docs: https://console.groq.com/docs/openai
 - 'developer' role is sent as 'system' for broad model support.
 """
 
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
@@ -13,10 +14,12 @@ from pydantic import BaseModel, Field, ValidationError
 from app.providers.base import (
     Provider,
     ProviderUnavailableError,
+    StreamDelta,
     normalize_finish_reason,
     post_json,
+    stream_sse,
 )
-from app.schemas.chat import ChatCompletion, ChatCompletionRequest
+from app.schemas.chat import ChatCompletion, ChatCompletionRequest, Usage
 
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 
@@ -38,6 +41,25 @@ class _Usage(BaseModel):
 class _GroqResponse(BaseModel):
     choices: list[_Choice] = Field(min_length=1)
     usage: _Usage | None = None
+
+
+class _Delta(BaseModel):
+    content: str | None = None
+
+
+class _StreamChoice(BaseModel):
+    delta: _Delta = _Delta()
+    finish_reason: str | None = None
+
+
+class _XGroq(BaseModel):
+    usage: _Usage | None = None
+
+
+class _StreamChunk(BaseModel):
+    choices: list[_StreamChoice] = []
+    usage: _Usage | None = None
+    x_groq: _XGroq | None = None  # Groq also reports usage here on the last chunk
 
 
 class GroqProvider(Provider):
@@ -97,3 +119,39 @@ class GroqProvider(Provider):
             prompt_tokens=usage.prompt_tokens,
             completion_tokens=usage.completion_tokens,
         )
+
+    async def stream(  # type: ignore[override]
+        self, request: ChatCompletionRequest, model: str
+    ) -> AsyncIterator[StreamDelta]:
+        payload = self.build_payload(request, model)
+        payload["stream"] = True
+        payload["stream_options"] = {"include_usage": True}
+        events = stream_sse(
+            self._http,
+            self.name,
+            self._url,
+            payload=payload,
+            headers={"Authorization": f"Bearer {self._api_key}"},
+            timeout_seconds=self._timeout,
+        )
+        async for event in events:
+            try:
+                chunk = _StreamChunk.model_validate(event)
+            except ValidationError as exc:
+                raise ProviderUnavailableError(self.name, "unexpected stream chunk") from exc
+            content, finish = "", None
+            if chunk.choices:
+                content = chunk.choices[0].delta.content or ""
+                finish = normalize_finish_reason(chunk.choices[0].finish_reason)
+            raw_usage = chunk.usage or (chunk.x_groq.usage if chunk.x_groq else None)
+            usage = (
+                Usage(
+                    prompt_tokens=raw_usage.prompt_tokens,
+                    completion_tokens=raw_usage.completion_tokens,
+                    total_tokens=raw_usage.prompt_tokens + raw_usage.completion_tokens,
+                )
+                if raw_usage
+                else None
+            )
+            if content or finish or usage:
+                yield StreamDelta(content=content, finish_reason=finish, usage=usage)
