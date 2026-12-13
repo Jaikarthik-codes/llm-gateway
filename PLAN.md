@@ -33,6 +33,7 @@ Rule: continue from the first unchecked box. Tick a box only when its tests pass
   - BLOCKED (real numbers): needs GROQ_API_KEY and GEMINI_API_KEY. Done: script, offline mock providers, simulated run saved in benchmarks/results/simulated.{md,json} (clearly labelled). To finish: run `benchmarks/run_benchmark.py --name real` against real providers, then tick.
 - [x] 3.6 GitHub Actions CI: ruff + pytest with postgres and redis services
 - [ ] 3.7 Deploy to a free host; write the exact steps in docs/deploy.md
+  - BLOCKED (actual deploy): needs Render, Neon and Upstash accounts (+ provider keys). Done: docs/deploy.md with exact steps, container start script (migrations + $PORT), image verified locally on a fresh DB. To finish: follow docs/deploy.md, add the live URL to the README, then tick.
 - [ ] 3.8 README: problem, architecture diagram (mermaid), features, benchmark numbers, how to run, design decisions and trade-offs
 
 ## Progress log

@@ -69,3 +69,12 @@ def test_secrets_are_hidden_in_repr(env: pytest.MonkeyPatch) -> None:
     text = repr(settings)
     assert "gsk_test" not in text
     assert "a" * 32 not in text
+
+
+def test_hosted_postgres_url_with_ssl_is_accepted(env: pytest.MonkeyPatch) -> None:
+    """Neon and similar hosts need TLS: asyncpg takes it as ?ssl=require."""
+    env.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@ep-x.aws.neon.tech/neondb?ssl=require")
+    env.setenv("REDIS_URL", "rediss://default:token@eu1-x.upstash.io:6379")
+    settings = load_settings(env_file=None)
+    assert settings.database_url.endswith("?ssl=require")
+    assert settings.redis_url.startswith("rediss://")
