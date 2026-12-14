@@ -204,6 +204,8 @@ def summarize(results: list[RequestResult]) -> dict[str, Any]:
             "p50": _percentile(latencies, 0.5),
             "p95": _percentile(latencies, 0.95),
             "avg_cache_hit": _mean([r.latency_ms for r in hits]),
+            "avg_exact_hit": _mean([r.latency_ms for r in hits if r.cache == "exact"]),
+            "avg_semantic_hit": _mean([r.latency_ms for r in hits if r.cache == "semantic"]),
             "avg_provider": _mean([r.latency_ms for r in misses]),
         },
         "by_kind": by_kind,
@@ -237,6 +239,11 @@ def render_markdown(report: dict[str, Any]) -> str:
          _ms(before["latency_ms"]["avg_provider"]), _ms(after["latency_ms"]["avg_provider"])),
         ("Avg latency, cache hit", "-", _ms(after["latency_ms"]["avg_cache_hit"])),
     ]  # fmt: skip
+    if "avg_exact_hit" in after["latency_ms"]:
+        rows += [
+            ("Avg latency, exact hit", "-", _ms(after["latency_ms"]["avg_exact_hit"])),
+            ("Avg latency, semantic hit", "-", _ms(after["latency_ms"]["avg_semantic_hit"])),
+        ]
     if "provider_tokens" in before:
         rows.append(
             ("Provider tokens", f"{before['provider_tokens']:,}", f"{after['provider_tokens']:,}")

@@ -205,6 +205,8 @@ def test_summary_provider_split_and_cost() -> None:
     ]
     summary = summarize(results)
     assert summary["providers"] == {"groq": 1, "gemini": 1}
+    assert summary["latency_ms"]["avg_exact_hit"] == pytest.approx(40)
+    assert summary["latency_ms"]["avg_semantic_hit"] is None
     assert summary["fallbacks"] == 1
     assert summary["cost_usd"] == pytest.approx(0.0005)
 
@@ -222,6 +224,7 @@ def test_markdown_report_shows_provider_split_and_warmup() -> None:
         }
     )
     assert "| Answered by (groq / gemini) | 1 / 0 | 0 / 0 |" in report
+    assert "| Avg latency, exact hit | - | 40 ms |" in report
     assert "5 warm-up requests" in report
 
 

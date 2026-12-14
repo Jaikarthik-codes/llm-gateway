@@ -9,6 +9,10 @@ PII masking. Any OpenAI SDK works by changing only `base_url`.
 
 Built with Python 3.12, FastAPI, PostgreSQL + pgvector, Redis, httpx and SQLAlchemy 2 (async).
 
+**Live:** <https://llm-gateway-1-d3dt.onrender.com> ([`/health`](https://llm-gateway-1-d3dt.onrender.com/health),
+[`/docs`](https://llm-gateway-1-d3dt.onrender.com/docs)), on free plans: Render + Neon + Upstash.
+It sleeps after 15 idle minutes, so the first request can take about a minute.
+
 ## The problem
 
 Calling LLM providers directly from every app causes the same problems again and again:
@@ -152,20 +156,48 @@ Request headers: `Cache-Control: no-cache | no-store`, `x-pii-restore: false`.
 `benchmarks/run_benchmark.py` sends 100 mixed prompts (40 new, 30 exact repeats,
 30 paraphrases) twice: once with caching off (`Cache-Control: no-store`) and once with it on.
 
-**Simulated run** (mock providers at 400 ms ± 150 ms, toy embeddings, 2026-12-13).
-These numbers show the mechanism, not real provider performance:
+**Real run against the live deploy** (2026-12-14). Render + Neon (Singapore) + Upstash (Mumbai);
+model `fast` = Groq `openai/gpt-oss-20b`; Gemini embeddings for the semantic cache.
+5 warm-up requests were sent first and not counted. The run was paced under Groq's free-tier
+limits, so **every answer came from Groq** (0 fallbacks, 0 errors).
 
 | Metric | Without cache | With cache |
 |---|---:|---:|
-| Provider calls | 100 | 68 |
-| Cache hit rate | 0% | 32% |
-| Exact / semantic hits | 0 / 0 | 30 / 2 |
-| Avg latency | 422 ms | 326 ms |
-| Avg latency, cache hit | - | 10 ms |
+| Provider calls | 100 | 43 |
+| Cache hit rate | 0% | **57%** |
+| Exact / semantic hits | 0 / 0 | 30 / 27 |
+| Provider tokens | 28,330 | 12,256 |
+| Cost at list prices | $0.0083 | $0.0036 |
+| Avg latency, all requests | 906 ms | 914 ms |
+| Avg latency, exact hit | - | 344 ms |
+| Avg latency, semantic hit | - | 813 ms |
+| Avg latency, provider call | 906 ms | 1,374 ms |
 
-All 30 exact repeats were served from cache in about 10 ms instead of a ~400 ms provider call.
-Only 2 of 30 paraphrases hit, because the mock's bag-of-words "embedding" is not a real
-model; the semantic numbers need a run against Gemini embeddings. Full report:
+What the numbers say:
+
+- **Caching cut provider calls, tokens and cost by 57%.** Only 43 of 100 requests reached
+  Groq, so with this mix the same free-tier quota serves about 2.3× as many requests.
+- **The semantic cache works with real embeddings:** 27 of 30 paraphrases hit (2 of 30 with the
+  toy embeddings of the simulated run), and none of the 40 different questions got another
+  question's answer.
+- **An exact hit is 2.6× faster than a Groq call** (344 ms vs 906 ms). About 290 ms of every
+  number is fixed overhead: the test machine was in the US, and `GET /health` (network round
+  trip + one Postgres and one Redis check) took 292 ms.
+- **Average latency did not improve, and that is an honest result.** Groq answers a short prompt in
+  under a second. A semantic hit needs a Gemini embedding call plus a pgvector search, which
+  takes about as long. With caching on, a miss also does the cache work before replying
+  (exact lookup, embedding, vector search, writing both caches), so misses took 1,374 ms
+  instead of 906 ms. Next steps: write the caches after the response is sent (as the request
+  log already does), and put Redis in the same region as the API.
+- During warm-up, `Warm-up 2: reply with the single word OK.` was a semantic hit for
+  `Warm-up 1: …` (the answer "OK" was still right). Prompts that differ only in a number embed
+  almost identically, which is why the threshold stays high and the context must match.
+
+Every request used the system prompt "Answer in at most three sentences." because gpt-oss is a
+reasoning model: one open question used ~1,700 tokens without it and ~340 with it, and 140+ long
+answers would not fit Groq's free daily token limit. Full report:
+[`benchmarks/results/real.md`](benchmarks/results/real.md) (per-request data in `real.json`).
+The earlier offline run with mock providers is in
 [`benchmarks/results/simulated.md`](benchmarks/results/simulated.md).
 How to run it yourself: [`benchmarks/README.md`](benchmarks/README.md).
 
@@ -236,8 +268,9 @@ migrations, and compatibility tests with the official OpenAI SDK.
 
 ## Deployment
 
-See [`docs/deploy.md`](docs/deploy.md): Render (Docker web service) + Neon (Postgres with
-pgvector) + Upstash (Redis), all on free plans.
+Live at <https://llm-gateway-1-d3dt.onrender.com>. [`docs/deploy.md`](docs/deploy.md) has the exact
+steps used: Render (Docker web service) + Neon (Postgres with pgvector, Singapore) + Upstash
+(Redis, Mumbai), all on free plans.
 
 ## Configuration
 

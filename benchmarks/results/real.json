@@ -1,0 +1,2122 @@
+{
+  "label": "real: live Render deploy, Groq openai/gpt-oss-20b + Gemini embeddings",
+  "model": "fast",
+  "date": "2026-12-14",
+  "seed": 42,
+  "keys": "one existing key, run-tagged system prompt",
+  "system": "Answer in at most three sentences.",
+  "pacing": {
+    "requests_per_minute": 25,
+    "tokens_per_minute": 6000
+  },
+  "warmup": {
+    "requests": 5,
+    "latency_ms": [
+      1574,
+      829,
+      827,
+      778,
+      738
+    ],
+    "status_codes": [
+      200,
+      200,
+      200,
+      200,
+      200
+    ]
+  },
+  "health_ms": 292.2902429999681,
+  "before": {
+    "requests": 100,
+    "errors": 0,
+    "provider_calls": 100,
+    "providers": {
+      "groq": 100,
+      "gemini": 0
+    },
+    "fallbacks": 0,
+    "provider_tokens": 28330,
+    "cost_usd": 0.00830982,
+    "cache_hits": {
+      "exact": 0,
+      "semantic": 0
+    },
+    "hit_rate": 0.0,
+    "latency_ms": {
+      "avg": 906.3720831500018,
+      "p50": 869.2424600000095,
+      "p95": 1381.4826514500112,
+      "avg_cache_hit": null,
+      "avg_exact_hit": null,
+      "avg_semantic_hit": null,
+      "avg_provider": 906.3720831500018
+    },
+    "by_kind": {
+      "new": {
+        "requests": 40,
+        "hits": 0,
+        "avg_latency_ms": 895.955321400001
+      },
+      "repeat": {
+        "requests": 30,
+        "hits": 0,
+        "avg_latency_ms": 894.6976924000031
+      },
+      "paraphrase": {
+        "requests": 30,
+        "hits": 0,
+        "avg_latency_ms": 931.9354895666681
+      }
+    }
+  },
+  "after": {
+    "requests": 100,
+    "errors": 0,
+    "provider_calls": 43,
+    "providers": {
+      "groq": 43,
+      "gemini": 0
+    },
+    "fallbacks": 0,
+    "provider_tokens": 12256,
+    "cost_usd": 0.00360181,
+    "cache_hits": {
+      "exact": 30,
+      "semantic": 27
+    },
+    "hit_rate": 0.57,
+    "latency_ms": {
+      "avg": 913.8343351400079,
+      "p50": 905.4816330000222,
+      "p95": 1630.7734775999336,
+      "avg_cache_hit": 566.37076724562,
+      "avg_exact_hit": 344.2465293000054,
+      "avg_semantic_hit": 813.1754760740806,
+      "avg_provider": 1374.425576302336
+    },
+    "by_kind": {
+      "new": {
+        "requests": 40,
+        "hits": 0,
+        "avg_latency_ms": 1356.1858550000095
+      },
+      "repeat": {
+        "requests": 30,
+        "hits": 30,
+        "avg_latency_ms": 344.2465293000054
+      },
+      "paraphrase": {
+        "requests": 30,
+        "hits": 27,
+        "avg_latency_ms": 893.620114500008
+      }
+    }
+  },
+  "requests": {
+    "before": [
+      {
+        "kind": "new",
+        "latency_ms": 715.1090179999642,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 245,
+        "cost_usd": 6.977e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 643.2066120000286,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 169,
+        "cost_usd": 4.222e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 908.7885430000142,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 265,
+        "cost_usd": 7.621e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1003.2478159999982,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 305,
+        "cost_usd": 9.08e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 888.3470330000023,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 200,
+        "cost_usd": 5.3e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 780.8239639999783,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 236,
+        "cost_usd": 6.558e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 893.5677080000346,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 251,
+        "cost_usd": 7.06e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1001.1338009999804,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 390,
+        "cost_usd": 0.00012102
+      },
+      {
+        "kind": "new",
+        "latency_ms": 824.4495079999865,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 226,
+        "cost_usd": 6.198e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 732.031252000013,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 161,
+        "cost_usd": 3.934e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 831.4175700000419,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 276,
+        "cost_usd": 8.093e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1218.2644499999924,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 317,
+        "cost_usd": 9.474e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1378.3781280000085,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 332,
+        "cost_usd": 0.00010052
+      },
+      {
+        "kind": "new",
+        "latency_ms": 971.12337599998,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 349,
+        "cost_usd": 0.00010664
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 984.9126170000204,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 329,
+        "cost_usd": 9.906e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 1389.2173129999605,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 256,
+        "cost_usd": 7.373e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 858.7763760000371,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 242,
+        "cost_usd": 6.869e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 617.8138700000204,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 175,
+        "cost_usd": 4.381e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 889.6215799999823,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 223,
+        "cost_usd": 6.109e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 901.1681670000371,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 247,
+        "cost_usd": 7.068e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1749.3667210000012,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 296,
+        "cost_usd": 8.775e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 984.7890849999885,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 376,
+        "cost_usd": 0.00011674
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 797.654792000003,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 338,
+        "cost_usd": 0.00010268
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 786.6933490000179,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 253,
+        "cost_usd": 7.284e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 717.0612259999984,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 277,
+        "cost_usd": 8.072e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 823.5535999999684,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 148,
+        "cost_usd": 3.447e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 857.9479720000336,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 294,
+        "cost_usd": 8.665e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1063.148995000006,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 392,
+        "cost_usd": 0.00012212
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 764.6645660000218,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 320,
+        "cost_usd": 9.582e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 750.6302749999918,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 308,
+        "cost_usd": 9.245e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 851.7346759999782,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 204,
+        "cost_usd": 5.482e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 951.7598339999722,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 350,
+        "cost_usd": 0.00010757
+      },
+      {
+        "kind": "new",
+        "latency_ms": 728.1064969999989,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 279,
+        "cost_usd": 8.201e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 930.4977759999815,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 277,
+        "cost_usd": 8.053e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 834.0570060000232,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 186,
+        "cost_usd": 4.834e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 853.6380489999829,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 312,
+        "cost_usd": 9.389e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 888.450253999963,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 266,
+        "cost_usd": 7.638e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 833.9867390000109,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 294,
+        "cost_usd": 8.665e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 887.6049879999641,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 205,
+        "cost_usd": 5.556e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 721.0922539999842,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 254,
+        "cost_usd": 7.263e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 864.6886959999733,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 214,
+        "cost_usd": 5.766e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1021.314206999989,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 226,
+        "cost_usd": 6.198e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 523.6304489999952,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 183,
+        "cost_usd": 4.764e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 932.5131719999717,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 275,
+        "cost_usd": 8.057e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 986.9567389999929,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 308,
+        "cost_usd": 9.207e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 856.859677999978,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 206,
+        "cost_usd": 5.478e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 758.1424820000393,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 300,
+        "cost_usd": 8.881e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 673.0510529999947,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 223,
+        "cost_usd": 6.166e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 720.9356459999867,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 269,
+        "cost_usd": 7.803e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 839.080813999999,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 196,
+        "cost_usd": 5.099e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 1128.7994460000164,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 441,
+        "cost_usd": 0.00013995
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1413.0249410000033,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 272,
+        "cost_usd": 7.873e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 927.9989139999998,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 299,
+        "cost_usd": 8.902e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 975.1845029999799,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 356,
+        "cost_usd": 0.00010859
+      },
+      {
+        "kind": "new",
+        "latency_ms": 956.0799340000017,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 297,
+        "cost_usd": 8.83e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 826.7439449999756,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 281,
+        "cost_usd": 8.292e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 833.3063399999787,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 266,
+        "cost_usd": 7.714e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 962.9473150000081,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 311,
+        "cost_usd": 9.334e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 808.1303079999884,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 237,
+        "cost_usd": 6.632e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 930.8844619999945,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 278,
+        "cost_usd": 8.089e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 821.5483810000137,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 214,
+        "cost_usd": 5.785e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1002.8097240000307,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 333,
+        "cost_usd": 0.00010145
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1191.2843509999789,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 200,
+        "cost_usd": 5.319e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 669.3147379999687,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 315,
+        "cost_usd": 9.421e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1381.0755640000139,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 344,
+        "cost_usd": 0.00010503
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 699.3345360000376,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 261,
+        "cost_usd": 7.496e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 935.147164,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 280,
+        "cost_usd": 8.237e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 897.9945629999975,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 256,
+        "cost_usd": 7.354e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 758.5850499999651,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 284,
+        "cost_usd": 8.381e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 946.5561920000027,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 485,
+        "cost_usd": 0.00015579
+      },
+      {
+        "kind": "new",
+        "latency_ms": 772.9371469999933,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 194,
+        "cost_usd": 5.084e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 785.877193000033,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 260,
+        "cost_usd": 7.46e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 785.5430990000514,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 348,
+        "cost_usd": 0.00010552
+      },
+      {
+        "kind": "new",
+        "latency_ms": 806.7894950000323,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 272,
+        "cost_usd": 7.873e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 880.4008149999731,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 339,
+        "cost_usd": 0.00010304
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 798.1888499999741,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 244,
+        "cost_usd": 6.941e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 838.6087369999586,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 267,
+        "cost_usd": 7.75e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 888.7639769999396,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 267,
+        "cost_usd": 7.731e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 947.2425669999893,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 288,
+        "cost_usd": 8.449e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 796.1863679998942,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 239,
+        "cost_usd": 6.742e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1438.6699760000283,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 829,
+        "cost_usd": 0.00027944
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 916.1667100000841,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 214,
+        "cost_usd": 5.785e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 863.7881939999943,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 269,
+        "cost_usd": 7.822e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 930.0127010000097,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 250,
+        "cost_usd": 7.138e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1119.5769230000678,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 434,
+        "cost_usd": 0.00013743
+      },
+      {
+        "kind": "new",
+        "latency_ms": 813.2669390000729,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 239,
+        "cost_usd": 6.685e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 931.7155840000169,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 279,
+        "cost_usd": 8.182e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 998.2780070000672,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 333,
+        "cost_usd": 0.00010069
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 1088.178194999955,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 423,
+        "cost_usd": 0.00013366
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 812.158777000036,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 351,
+        "cost_usd": 0.00010736
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 870.667463000018,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 252,
+        "cost_usd": 7.153e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 902.7954940000882,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 247,
+        "cost_usd": 6.992e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 648.0007400000432,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 232,
+        "cost_usd": 6.452e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 972.0149009999659,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 274,
+        "cost_usd": 8.002e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1008.8586169999871,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 356,
+        "cost_usd": 0.00010935
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 805.7019650000257,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 193,
+        "cost_usd": 5.029e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 839.9884210000437,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 273,
+        "cost_usd": 7.871e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 1401.3169610000205,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 474,
+        "cost_usd": 0.00015164
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 867.817457000001,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 260,
+        "cost_usd": 7.517e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 655.9353789999705,
+        "status_code": 200,
+        "cache": "bypass",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 197,
+        "cost_usd": 5.249e-05
+      }
+    ],
+    "after": [
+      {
+        "kind": "new",
+        "latency_ms": 1230.459891999999,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 193,
+        "cost_usd": 5.105e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1646.8136120000736,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 177,
+        "cost_usd": 4.51e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1263.9789859999837,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 284,
+        "cost_usd": 8.305e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1123.4726579999688,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 255,
+        "cost_usd": 7.28e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1302.9957329999888,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 217,
+        "cost_usd": 5.912e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1750.5722570000444,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 219,
+        "cost_usd": 5.946e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1272.7818639999668,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 299,
+        "cost_usd": 8.788e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 722.5974460000089,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1500.4399330000524,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 435,
+        "cost_usd": 0.00013722
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 292.36925200007136,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1335.57548400006,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 291,
+        "cost_usd": 8.633e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1299.0526720000162,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 294,
+        "cost_usd": 8.646e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1893.9037640000151,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 794,
+        "cost_usd": 0.00026684
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1299.2814440000302,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 284,
+        "cost_usd": 8.324e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 698.5464499999807,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 291.91152200007764,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1154.8040860000128,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 246,
+        "cost_usd": 7.013e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1286.876932000041,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 298,
+        "cost_usd": 8.809e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 701.1189510000122,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1196.7342670000107,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 292,
+        "cost_usd": 8.688e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1273.238177000053,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 229,
+        "cost_usd": 6.363e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1276.4052659999834,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 222,
+        "cost_usd": 6.13e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 688.9985130000014,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 279.71614599994155,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1303.7565399999949,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 201,
+        "cost_usd": 5.336e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 722.1622499999967,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1081.9854970000051,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1331.6295099999707,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 216,
+        "cost_usd": 5.876e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 299.7259179999219,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1385.161518000018,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 296,
+        "cost_usd": 8.813e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1269.7904460000018,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 203,
+        "cost_usd": 5.446e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 291.1235450000049,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1271.1518610000212,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 293,
+        "cost_usd": 8.705e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 289.5533680000426,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 290.2226020000853,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 289.9188009999989,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1137.7156859999786,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1420.2277370000047,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 303,
+        "cost_usd": 8.989e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1131.6746410000178,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 197,
+        "cost_usd": 5.268e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 292.46954699999606,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1204.498009999952,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 240,
+        "cost_usd": 6.702e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 684.181022999951,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1140.053308000006,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 229,
+        "cost_usd": 6.42e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 306.1706520001053,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1781.9302069999594,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 254,
+        "cost_usd": 7.263e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 291.42556499994043,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 289.81982099992365,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1261.3119049999568,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 209,
+        "cost_usd": 5.662e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 678.4518309999612,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 734.5479839999598,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 288.52227499999117,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 2131.2637380000297,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 302,
+        "cost_usd": 8.953e-05
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1254.4395360000635,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 216,
+        "cost_usd": 5.914e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1190.6604160000143,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1289.8413420000452,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 291,
+        "cost_usd": 8.614e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 295.30313199995817,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1375.6369949999225,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 379,
+        "cost_usd": 0.00011782
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1295.559838000031,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 242,
+        "cost_usd": 6.85e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 705.7696169999872,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 698.3336939999845,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1433.0788319999783,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 268,
+        "cost_usd": 7.729e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 982.0470800000294,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 980.6186020000496,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 717.1495530000129,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1300.8705630001032,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 275,
+        "cost_usd": 8.019e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 307.80555299998014,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 292.3275170001034,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 793.538437000052,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1521.5727150000475,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 396,
+        "cost_usd": 0.00012413
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 716.2542519999988,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1450.4436409999926,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 339,
+        "cost_usd": 0.00010304
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 706.5604709999889,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 289.7736109999869,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1629.9292599999262,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 303,
+        "cost_usd": 8.989e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 298.52877600001193,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 288.88733099995534,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 642.4346510000305,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1435.488888000009,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 371,
+        "cost_usd": 0.00011475
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 304.6951920000538,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1247.49847399994,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 251,
+        "cost_usd": 7.174e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 712.0297019999953,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 319.92102000003797,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 691.9957680000834,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 317.2687070000393,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 755.7047970000212,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1436.110493000001,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 381,
+        "cost_usd": 0.00011797
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 318.1860149999238,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 746.1523319999515,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 830.3446639999947,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1217.8609690000712,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 302.9467229999909,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "new",
+        "latency_ms": 1344.0279080000437,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 248,
+        "cost_usd": 7.028e-05
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 305.0592749999623,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1345.9648480001078,
+        "status_code": 200,
+        "cache": "miss",
+        "provider": "groq",
+        "fallback": false,
+        "tokens": 324,
+        "cost_usd": 9.802e-05
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 1207.1487470000193,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 302.80008800002634,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 684.8778600000287,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "repeat",
+        "latency_ms": 324.626172999956,
+        "status_code": 200,
+        "cache": "exact",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 707.5691979999874,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      },
+      {
+        "kind": "paraphrase",
+        "latency_ms": 684.6991650000973,
+        "status_code": 200,
+        "cache": "semantic",
+        "provider": "",
+        "fallback": false,
+        "tokens": 0,
+        "cost_usd": 0.0
+      }
+    ]
+  }
+}
