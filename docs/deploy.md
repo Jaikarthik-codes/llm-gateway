@@ -165,5 +165,5 @@ so schema changes ship with the code.
 - **Groq free tier limits** (`openai/gpt-oss-20b`, checked 2026-12-14 at
   <https://console.groq.com/docs/rate-limits>): 30 requests/min, 8K tokens/min,
   1K requests/day, 200K tokens/day. gpt-oss is a reasoning model: one open question used
-  about 1,700 tokens, so a single burst of traffic hits the tokens/min limit. The gateway
+  about 1,700 tokens, so about 5 such requests a minute already reach the tokens/min limit. The gateway
   then falls back to Gemini, as designed.
