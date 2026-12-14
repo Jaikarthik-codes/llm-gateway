@@ -9,8 +9,11 @@ import pytest
 
 from benchmarks.mock_providers import app as mock_app
 from benchmarks.run_benchmark import (
+    Pacer,
     RequestResult,
+    build_messages,
     build_sequence,
+    gateway_root,
     load_questions,
     render_markdown,
     summarize,
@@ -135,6 +138,91 @@ async def test_mock_embeddings_are_normalised_and_word_based(mock: httpx.AsyncCl
     cosine = lambda x, y: sum(p * q for p, q in zip(x, y, strict=True))  # noqa: E731
     assert cosine(a, b) > 0.99
     assert cosine(a, c) < 0.5
+
+
+# --- live-run helpers: pacing, messages, provider split ---
+
+
+def test_pacer_without_budgets_never_waits() -> None:
+    pacer = Pacer()
+    for second in range(100):
+        pacer.record(float(second), 5_000)
+    assert pacer.wait_seconds(100.0) == 0
+
+
+def test_pacer_waits_for_requests_per_minute() -> None:
+    pacer = Pacer(requests_per_minute=2)
+    pacer.record(0.0, 0)
+    assert pacer.wait_seconds(1.0) == 0
+    pacer.record(10.0, 0)
+    # a third request must wait until the first one leaves the 60 s window
+    assert pacer.wait_seconds(20.0) == pytest.approx(40.0)
+    assert pacer.wait_seconds(61.0) == 0
+
+
+def test_pacer_waits_for_tokens_per_minute() -> None:
+    pacer = Pacer(tokens_per_minute=1_000)
+    pacer.record(0.0, 600)
+    pacer.record(5.0, 300)
+    # the next call is expected to cost the average so far (450): 900 + 450 > 1000,
+    # so wait until the 600-token call expires at t=60
+    assert pacer.wait_seconds(10.0) == pytest.approx(50.0)
+    assert pacer.wait_seconds(60.0) == 0
+
+
+def test_pacer_ignores_cache_hits_for_token_estimate() -> None:
+    pacer = Pacer(tokens_per_minute=1_000)
+    pacer.record(0.0, 400)
+    pacer.record(1.0, 0)  # cache hit: no provider tokens, not part of the estimate
+    assert pacer.wait_seconds(2.0) == 0  # 400 + 400 <= 1000
+
+
+def test_build_messages_adds_system_prompt_with_run_tag() -> None:
+    assert build_messages("Hi?", system=None, run_tag=None) == [{"role": "user", "content": "Hi?"}]
+    messages = build_messages("Hi?", system="Be brief.", run_tag="r1")
+    assert messages[0] == {"role": "system", "content": "Be brief. [benchmark run r1]"}
+    assert messages[1] == {"role": "user", "content": "Hi?"}
+
+
+@pytest.mark.parametrize(
+    ("url", "root"),
+    [
+        ("https://gw.example.com", "https://gw.example.com"),
+        ("https://gw.example.com/", "https://gw.example.com"),
+        ("https://gw.example.com/v1", "https://gw.example.com"),
+        ("http://localhost:8000/v1/", "http://localhost:8000"),
+    ],
+)
+def test_gateway_root_strips_v1(url: str, root: str) -> None:
+    assert gateway_root(url) == root
+
+
+def test_summary_provider_split_and_cost() -> None:
+    results = [
+        RequestResult("new", 900, 200, "miss", provider="groq", cost_usd=0.0001),
+        RequestResult("new", 2500, 200, "miss", provider="gemini", fallback=True, cost_usd=0.0004),
+        RequestResult("repeat", 40, 200, "exact"),
+    ]
+    summary = summarize(results)
+    assert summary["providers"] == {"groq": 1, "gemini": 1}
+    assert summary["fallbacks"] == 1
+    assert summary["cost_usd"] == pytest.approx(0.0005)
+
+
+def test_markdown_report_shows_provider_split_and_warmup() -> None:
+    before = summarize([RequestResult("new", 900, 200, "bypass", provider="groq")])
+    after = summarize([RequestResult("new", 40, 200, "exact")])
+    report = render_markdown(
+        {
+            "label": "real",
+            "model": "fast",
+            "before": before,
+            "after": after,
+            "warmup": {"requests": 5, "latency_ms": [3000, 900, 800, 850, 820]},
+        }
+    )
+    assert "| Answered by (groq / gemini) | 1 / 0 | 0 / 0 |" in report
+    assert "5 warm-up requests" in report
 
 
 def test_results_folder_is_documented() -> None:
