@@ -1,0 +1,19 @@
+# Model routes used by the test suite (independent of the real models.yaml).
+models:
+  fast:
+    provider: groq
+    model: openai/gpt-oss-20b
+  smart:
+    provider: gemini
+    model: gemini-4-hydrogen
+  fast-ha:
+    provider: groq
+    model: openai/gpt-oss-20b
+    fallbacks: [smart]
+
+# USD per 1M tokens (made-up round numbers for easy maths in tests)
+prices:
+  groq:
+    openai/gpt-oss-20b: {input: 1.0, output: 2.0}
+  gemini:
+    gemini-4-hydrogen: {input: 10.0, output: 20.0}
