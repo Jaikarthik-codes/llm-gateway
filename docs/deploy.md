@@ -2,20 +2,24 @@
 
 The gateway needs three things: a container host, Postgres with **pgvector**, and Redis.
 This guide uses free plans that need no credit card and do not expire
-(free-tier facts checked on 2026-12-13; they change, so re-check the linked pages):
+(free-tier facts checked on 2026-12-13; they change, so re-check the linked pages).
 
-| Part | Service | Free plan notes |
-|---|---|---|
-| API (Docker) | [Render](https://render.com/docs/free) web service | 750 instance hours/month; **sleeps after 15 min idle**, ~1 min to wake |
-| Postgres + pgvector | [Neon](https://neon.com/pricing) | 1 GB per project, scales to zero when idle, no expiry |
-| Redis | [Upstash](https://upstash.com/docs/redis/overall/billing) | 250 MB, 500K commands/month, TLS only |
+**These exact steps were used for the live deployment** (verified 2026-12-14):
+<https://llm-gateway-1-d3dt.onrender.com> (`/health`, `/docs`, `/dashboard/`).
+
+| Part | Service | Region used | Free plan notes |
+|---|---|---|---|
+| API (Docker) | [Render](https://render.com/docs/free) web service | see step 4 | 750 instance hours/month; **sleeps after 15 min idle**, ~1 min to wake |
+| Postgres + pgvector | [Neon](https://neon.com/pricing) | AWS Singapore (`ap-southeast-1`) | 1 GB per project, scales to zero when idle, no expiry |
+| Redis | [Upstash](https://upstash.com/docs/redis/overall/billing) | AWS Mumbai (`ap-south-1`) | 250 MB, 500K commands/month, TLS only |
 
 Render's own free Postgres is not used because it expires after 30 days.
 
 ## 1. Postgres on Neon
 
-1. Sign in at <https://console.neon.tech> and create a project. Pick the region closest to
-   where you will run Render (for India: **AWS Asia Pacific (Singapore)**).
+1. Sign in at <https://console.neon.tech> and create a project. Region: **AWS Asia Pacific
+   (Singapore)**. Neon has no India region, and Singapore is also a Render region, so the
+   API and the database can sit next to each other.
 2. Open **Connect**, turn **Connection pooling off** (use the direct host, the one
    *without* `-pooler`). The gateway uses asyncpg prepared statements, which break
    behind a transaction pooler.
@@ -36,17 +40,23 @@ Render's own free Postgres is not used because it expires after 30 days.
    This is your `DATABASE_URL`. You do not need to enable pgvector by hand: the first
    migration runs `CREATE EXTENSION IF NOT EXISTS vector`.
 
+   The two changes matter. Without `+asyncpg`, startup stops with
+   `DATABASE_URL: must start with postgresql+asyncpg://`. With `sslmode=…` left in, the
+   first query fails with `TypeError: connect() got an unexpected keyword argument 'sslmode'`:
+   SQLAlchemy passes URL options straight to asyncpg, which calls this option `ssl`.
+
 ## 2. Redis on Upstash
 
-1. Sign in at <https://console.upstash.com> and create a **Redis** database
-   (same region as above, free plan).
+1. Sign in at <https://console.upstash.com> and create a **Redis** database:
+   AWS, primary region **Mumbai (`ap-south-1`)**, free plan.
 2. On the database page, open **Connect → TCP** and copy the `rediss://` URL:
 
    ```text
    rediss://default:YOUR_TOKEN@YOUR_ENDPOINT.upstash.io:6379
    ```
 
-   This is your `REDIS_URL` (note the double `s`: Upstash only accepts TLS).
+   This is your `REDIS_URL`. Note the double `s` in `rediss://`: Upstash only accepts TLS,
+   and a plain `redis://` URL fails to connect.
 
 ## 3. Provider keys
 
@@ -63,7 +73,9 @@ offered (and the semantic cache needs the Gemini key for embeddings).
    GitHub repository.
 3. Settings:
    - **Language**: Docker (Render builds the `Dockerfile` in the repo root)
-   - **Region**: the same as Neon and Upstash (e.g. Singapore)
+   - **Branch**: `main`
+   - **Region**: Singapore, next to Neon. Postgres is on the path of every request
+     (API key lookup, semantic cache), so it matters most which region the API shares.
    - **Instance type**: Free
    - **Health Check Path** (under Advanced): `/health`
 4. **Environment variables** (Advanced → Add Environment Variable):
@@ -90,6 +102,15 @@ export GATEWAY=https://YOUR-SERVICE.onrender.com
 curl $GATEWAY/health
 ```
 
+Expected (the live deploy answered exactly this):
+
+```json
+{"status":"ok","checks":{"database":"ok","redis":"ok"}}
+```
+
+`/health` returns 503 and names the failing part if Postgres or Redis is unreachable,
+which is the quickest way to spot a wrong `DATABASE_URL` or `REDIS_URL`.
+
 Create an API key for a client app:
 
 ```bash
@@ -107,6 +128,21 @@ GATEWAY_URL=$GATEWAY/v1 GATEWAY_API_KEY=gw_... uv run python scripts/demo_openai
 
 Open the dashboard at `$GATEWAY/dashboard/` and paste the admin token.
 
+## 6. Benchmark the live deploy
+
+The same script as locally, pointed at the live URL with an existing API key. It sends
+5 warm-up requests first (not counted) to wake Render, Neon and Upstash, and paces itself
+under Groq's free-tier limits so the answers come from Groq instead of the fallback:
+
+```bash
+export GATEWAY_URL=$GATEWAY GATEWAY_API_KEY=gw_...
+uv run python benchmarks/run_benchmark.py --name real \
+  --label "real: live Render deploy, Groq openai/gpt-oss-20b + Gemini embeddings" \
+  --system "Answer in at most three sentences." --warmup 5 --rpm 25 --tpm 6000
+```
+
+Results: [`benchmarks/results/real.md`](../benchmarks/results/real.md).
+
 ## Updating
 
 Render redeploys on every push to the connected branch. Migrations run on each start,
@@ -123,3 +159,11 @@ so schema changes ship with the code.
   a month.
 - **Migrations at startup** are safe with one instance. With several instances, run them
   once as a separate release step instead.
+- **Redis is in another region.** The API and Postgres are in Singapore, Upstash is in
+  Mumbai, so every Redis command (rate limit, token count, exact cache) crosses regions.
+  An Upstash database in Singapore would make cache hits faster.
+- **Groq free tier limits** (`openai/gpt-oss-20b`, checked 2026-12-14 at
+  <https://console.groq.com/docs/rate-limits>): 30 requests/min, 8K tokens/min,
+  1K requests/day, 200K tokens/day. gpt-oss is a reasoning model: one open question used
+  about 1,700 tokens, so a single burst of traffic hits the tokens/min limit. The gateway
+  then falls back to Gemini, as designed.
